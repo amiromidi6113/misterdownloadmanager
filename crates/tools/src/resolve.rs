@@ -1584,18 +1584,25 @@ pub fn choices(v: &Video, can_merge: bool) -> Vec<Choice> {
     // none has one (YouTube's HLS sounds beside its files).
     let files = !can_merge && sounds.iter().any(|a| !a.hls);
     let sized = sounds.iter().any(|a| a.size.is_some());
-    let mut types = std::collections::HashSet::new();
+       let mut seen_audio = std::collections::HashSet::new();
     for a in sounds
         .iter()
         .filter(|a| !(files && a.hls) && !(sized && a.size.is_none()))
     {
-        if !types.insert(a.ext.to_ascii_lowercase()) {
+        let kbps = a
+            .tbr
+            .filter(|t| t.is_finite() && *t > 0.0)
+            .map(|t| t.round() as u32);
+        let key = (a.ext.to_ascii_lowercase(), kbps);
+        if !seen_audio.insert(key) {
             continue;
         }
+        let rate_tag = match kbps {
+            Some(k) => format!(" · {k} kbps"),
+            None => String::new(),
+        };
         out.push(Choice {
-            // The app shows it in its language (videodlg::choice_label): the site's own file,
-            // not converted (#70).
-            label: format!("{AUDIO_ORIGINAL} {}", a.ext.to_uppercase()),
+            label: format!("{AUDIO_ORIGINAL} {}{rate_tag}", a.ext.to_uppercase()),
             selector: if plain_id(&a.id) {
                 format!("{}/ba", a.id)
             } else {
@@ -1604,13 +1611,38 @@ pub fn choices(v: &Video, can_merge: bool) -> Vec<Choice> {
             ext: a.ext.clone(),
             size: a.size,
             approx: a.approx || !plain_id(&a.id),
-            kbps: a
-                .tbr
-                .filter(|t| t.is_finite() && *t > 0.0)
-                .map(|t| t.round() as u32),
+            kbps,
             ..Default::default()
         });
     }
+    // گزینه کمترین حجم مطلق: ترکیب کوچک‌ترین تصویر و کوچک‌ترین صدا (48-50kbps)
+    if can_merge
+        && let (Some(wv), Some(wa)) = (
+            v.formats
+                .iter()
+                .filter(|f| f.video && f.height.is_some())
+                .min_by_key(|f| (f.height.unwrap_or(u32::MAX), f.size.unwrap_or(u64::MAX))),
+            sounds.iter().min_by_key(|a| a.size.unwrap_or(u64::MAX)),
+        )
+    {
+        let h = wv.height.unwrap_or(144);
+        let exact = (plain_id(&wv.id) && plain_id(&wa.id)).then(|| format!("{}+{}", wv.id, wa.id));
+        let sel = exact.unwrap_or_else(|| "wv*+wa/w".to_owned());
+        let size = wv
+            .size
+            .map(|s| s.saturating_add(wa.size.unwrap_or(0)));
+        out.push(Choice {
+            label: format!("Minimal ({h}p + lowest audio)"),
+            selector: sel,
+            ext: "mp4".into(),
+            size,
+            approx: wv.approx || wa.approx,
+            height: Some(h),
+            codec: codec_name(wv.vcodec.as_deref()).map(str::to_owned),
+            ..Default::default()
+        });
+    }
+
     // MP3, converted by ffmpeg from the best sound (#32): its best variable bitrate, then each
     // constant one. Sizes from the duration (a variable one's is about 245 kbit/s).
     let has_audio = v.formats.iter().any(|f| f.audio);
