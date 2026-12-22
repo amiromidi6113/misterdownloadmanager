@@ -4835,11 +4835,11 @@ function subsForTab(tabId, frameId, domSubs, pageUrl) {
   return [...byUrl.values()].slice(0, 32);
 }
 
+const lookupCache = new Map();
+
 async function videoLookup(m, page, sender) {
   if (await remoteTarget()) return { fallback: true };
   if (!(await readStatus()).videoLookup) {
-    // An MDM updated since its rules were last asked may look up now: they are asked again,
-    // for the next click.
     const r = await storedRules();
     if (!r || Date.now() - r.at > 60000) refreshRules();
     return { fallback: true };
@@ -4847,6 +4847,11 @@ async function videoLookup(m, page, sender) {
   const tab = sender.tab || {};
   const v = await videoTarget(m, page, sender);
   if (!v) return { ok: false, why: isYouTube(page) ? "unnamed" : "feed" };
+  const cacheKey = `${tab.id || 0}:${v.own}`;
+  const cached = lookupCache.get(cacheKey);
+  if (!m.refresh && cached && cached.lookup && cached.lookup.state === "ready" && Date.now() - cached.at < 3600000) {
+    return { lookup: cached.lookup, show: cached.show, ...(cached.post ? { post: cached.post } : {}) };
+  }
   const subs = subsForTab(tab.id, sender.frameId || 0, m.subs, page);
   const reply = await native({
     videoLookup: {
@@ -4854,11 +4859,7 @@ async function videoLookup(m, page, sender) {
       ...(v.src ? { src: v.src } : {}),
       ...(v.title ? { title: v.title } : {}),
       ...(v.referrer ? { referrer: v.referrer } : {}),
-      // The lookup is the window's and the container's it was asked from (the app gives its
-      // pick to no other).
       ...(tab.cookieStoreId ? { storeId: tab.cookieStoreId } : {}),
-      // The menu's "Video only, no sound" (#1735): the pictures alone too, after the others (an
-      // older app leaves them out, and the menu offers no such filter then).
       silent: true,
     },
     cookies: v.cookies,
@@ -4868,12 +4869,11 @@ async function videoLookup(m, page, sender) {
     ...(v.googleAccount ? { googleAccount: v.googleAccount } : {}),
     private: Boolean(tab.incognito),
   });
-  // `show`: the address MDM lists a download of it under (the button's "Show"); `post`: the
-  // post's own page, when the video sits in a feed (its "Open post").
-  if (reply.lookup && typeof reply.lookup === "object") return { lookup: reply.lookup, show: v.src || v.own, ...(v.post ? { post: v.post } : {}) };
-  // No `lookup`: a host or an app that can't look up after all (an older one refuses the message),
-  // or a host that failed. Not kept as able; its rules are asked again, and this click opens
-  // the window.
+  if (reply.lookup && typeof reply.lookup === "object") {
+    const res = { lookup: reply.lookup, show: v.src || v.own, ...(v.post ? { post: v.post } : {}) };
+    lookupCache.set(cacheKey, { ...res, at: Date.now() });
+    return res;
+  }
   await noteLookup(false);
   refreshRules();
   return { fallback: true };
@@ -4886,8 +4886,18 @@ async function videoPoll(m) {
   if (await remoteTarget()) return { fallback: true };
   if (!lookupToken(m.token)) return { lookup: { state: "gone" } };
   const reply = await native({ videoPoll: { token: m.token } });
-  return { lookup: reply.lookup && typeof reply.lookup === "object" ? reply.lookup : { state: "gone" } };
+  const lookup = reply.lookup && typeof reply.lookup === "object" ? reply.lookup : { state: "gone" };
+  if (lookup.state === "ready") {
+    for (const [k, entry] of lookupCache) {
+      if (entry.lookup && entry.lookup.token === m.token) {
+        entry.lookup = lookup;
+        entry.at = Date.now();
+      }
+    }
+  }
+  return { lookup };
 }
+
 
 async function videoPick(m, sender) {
   if (await remoteTarget()) return { fallback: true };
