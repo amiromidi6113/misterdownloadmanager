@@ -1,4 +1,4 @@
-﻿//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
+﻿﻿//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
 //! download list at IDM 6.42's measured positions, plus the download actions behind them.
 
 use std::collections::{HashMap, HashSet};
@@ -10574,7 +10574,7 @@ impl App {
     /// chosen (#611; not when the user deleted Music).
     fn video_dialog(&self, page: Option<(&str, mdm_ipc::Command)>) -> crate::videodlg::VideoDialog {
         let dir = self.settings.save_dir(Category::Video, &self.downloads);
-        let music = (!Category::Music.deleted())
+        let music = Category::named().contains(&Category::Music)
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
         // ffmpeg, as the shared status has it (read beside the window, helperstatus.rs; none yet
         // while it is first read: a browser's look-up is then not shared, the window looks up).
@@ -10811,7 +10811,7 @@ impl App {
         }
         let folder = self.settings.save_dir(Category::Video, &self.downloads);
         // A sound-only choice saves in Music, as in the Download video window (#611).
-        let music = (!Category::Music.deleted())
+        let music = Category::named().contains(&Category::Music)
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
         let start_now = !self.settings.only_add_to_queue;
         let picked = self.lookups.lock().pick(pick, cmd.private, now);
