@@ -981,6 +981,8 @@ impl OptionsDialog {
             .unwrap_or(s.grabber_depth)
             .min(mdm_engine::folder::MAX_DEPTH);
         s.grabber_types = s.grabber_types.trim().to_owned();
+         crate::model::set_show_torrents(s.torrent_associations == Some(true));
+
         s
     }
 
@@ -6331,7 +6333,8 @@ impl OptionsDialog {
             }
             Sub::Panels(mut on, mut size, mut scale, mut sites, mut said) => {
                 // The rows under the size's choices, moved down by their row (#1735's feedback).
-                const DY: f32 = 24.0;
+                const DY: f32 = 52.0;
+
                 let out = window(
                     ctx,
                     "opt-panels",
@@ -6424,6 +6427,58 @@ impl OptionsDialog {
                         {
                             size = PanelSize::ALL[i];
                         }
+                                             winui::text_in_window(
+                         ui,
+                         &p,
+                         o.x + 14.0,
+                         o.y + 78.0,
+                         "Default video quality:",
+                         shade,
+                     );
+                     let q_choices = [
+                         "Best quality (default)",
+                         "1080p",
+                         "720p",
+                         "480p",
+                         "360p",
+                         "240p",
+                         "Minimal (lowest video + lowest audio)",
+                     ];
+                        let q_values = ["best", "1080", "720", "480", "360", "240", "minimal"];
+                        let q_path = dirs::config_dir()
+                            .unwrap_or_default()
+                            .join("misterdownloadmanager")
+                            .join("default_video_quality.txt");
+                        let saved_q = std::fs::read_to_string(&q_path)
+                            .unwrap_or_else(|_| "best".to_owned());
+                        let q_at = q_values
+                            .iter()
+                            .position(|&v| v == saved_q.trim())
+                            .unwrap_or(0);
+                        if let Some(i) = winui::combo_light(
+                            ui,
+                            r(o, 165.0, 65.0, 201.0, 21.0),
+                            &q_choices,
+                            q_at,
+                            on,
+                            "opt-panel-quality",
+                        ) {
+                            if let Some(parent) = q_path.parent() {
+                                let _ = std::fs::create_dir_all(parent);
+                            }
+                            let _ = std::fs::write(&q_path, q_values[i]);
+                        }
+
+                         ui,
+                         r(o, 165.0, 65.0, 201.0, 21.0),
+                         &q_choices,
+                         q_at,
+                         on,
+                         "opt-panel-quality",
+                     ) {
+                         self.s.video_default_quality = q_values[i].to_owned();
+                     }
+
                         winui::text_in_window(
                             ui,
                             &p,
