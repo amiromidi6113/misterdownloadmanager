@@ -233,8 +233,12 @@ pub fn code() -> &'static str {
 /// window is laid out from the right (winui's surfaces).
 pub fn rtl() -> bool {
     let l = lang();
+    if base().code(l) == "fa" {
+        return false;
+    }
     base().rtl(l)
 }
+
 
 /// Is `code` a Chinese, Japanese or Korean language? Its glyphs are denser than Latin at the
 /// same size, so the interface draws its smallest text larger ([`crate::theme::font_size`]).
@@ -254,13 +258,11 @@ pub const fn mark(source: &'static str) -> &'static str {
 }
 
 /// The translation of `source` (English); `source` itself when there is none.
-pub fn rtl() -> bool {
+pub fn t<'a>(source: &'a str) -> &'a str {
     let l = lang();
-    if base().code(l) == "fa" {
-        return false;
-    }
-    base().rtl(l)
+    base().t(l, source)
 }
+
 
 
 /// The translation of `source` in `context` (the same English with different meanings).
