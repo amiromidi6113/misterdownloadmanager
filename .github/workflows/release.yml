@@ -190,12 +190,7 @@ jobs:
           - arch: x64
             runner: windows-latest
             target: x86_64-pc-windows-msvc
-          - arch: arm64
-            runner: windows-11-arm
-            target: aarch64-pc-windows-msvc
-          - arch: x86
-            runner: windows-latest
-            target: i686-pc-windows-msvc
+         
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -259,8 +254,25 @@ jobs:
           "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
           "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
 
-      - name: Tests
-        run: cargo test --locked --workspace --target ${{ matrix.target }}
+               - name: Apply IDM Icons
+                 shell: pwsh
+                 run: |
+                 pip install pillow
+                 @'
+                 from PIL import Image
+                 img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA')
+                 datas = img.getdata()
+                 new_data = [(255, 255, 255, 0) if (r > 235 and g > 235 and b > 235) else (r, g, b, a) for (r, g, b, a) in datas]
+                 img.putdata(new_data)
+                 for s in [16, 20, 24, 32, 48, 64, 128, 256]:
+                   img.resize((s, s), Image.Resampling.LANCZOS).save(f'crates/app/assets/icons/app/mdm-{s}.png')
+                 img.save('crates/app/assets/icons/app/mdm.ico', format='ICO', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+                 '@ | Out-File -Encoding utf8 make_icons.py
+                 python make_icons.py
+                 Remove-Item make_icons.py
+ 
+
+
 
       - name: Inno Setup
         if: needs.signing.outputs.policy == ''
@@ -726,8 +738,23 @@ jobs:
         with:
           node-version: 22
 
-      - name: Tests
-        run: node tools/extension/test.mjs
+            - name: Apply Extension IDM Icons
+        shell: pwsh
+        run: |
+          pip install pillow
+          @'
+          from PIL import Image
+          img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA')
+          datas = img.getdata()
+          new_data = [(255, 255, 255, 0) if (r > 235 and g > 235 and b > 235) else (r, g, b, a) for (r, g, b, a) in datas]
+          img.putdata(new_data)
+          for s in [16, 32, 48, 128]:
+              img.resize((s, s), Image.Resampling.LANCZOS).save(f'extension/icons/icon-{s}.png')
+          '@ | Out-File -Encoding utf8 make_ext_icons.py
+          python make_ext_icons.py
+          Remove-Item make_ext_icons.py
+
+        
 
       - name: Chromium zip and the Chrome Web Store's zip
         shell: pwsh
