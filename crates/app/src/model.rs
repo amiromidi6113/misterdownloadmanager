@@ -111,6 +111,16 @@ type Rules = Vec<(Category, Vec<String>, Vec<String>)>;
 /// The categories as the settings hold them, for code that only has a `Category` (its label,
 /// its file types). The app has one, [`CATEGORY_REGISTRY`]; a test can take one of its own
 /// ([`isolate_categories`]), so parallel tests never see each other's categories (#2389).
+static SHOW_TORRENTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_show_torrents(show: bool) {
+    SHOW_TORRENTS.store(show, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn show_torrents() -> bool {
+    SHOW_TORRENTS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 struct CategoryRegistry {
     /// The user's categories; set at start and whenever they change (`set_custom`).
     custom: std::sync::RwLock<Vec<CustomCategory>>,
@@ -329,21 +339,21 @@ impl Category {
 
     /// The named categories: the built-in ones not deleted, then the user's (as in the
     /// Categories tree).
-    pub fn named() -> Vec<Category> {
+   
+        pub fn named() -> Vec<Category> {
         with_registry(|registry| {
             let custom = registry.custom.read().unwrap();
             Category::BUILT_IN
                 .into_iter()
-                .filter(|c| !c.deleted())
+                .filter(|c| !c.deleted() && (*c != Category::Torrents || show_torrents()))
                 .chain(custom.iter().map(|c| Category::Custom(c.id)))
                 .collect()
         })
     }
 
-    /// A built-in category the user deleted (#93).
-    pub fn deleted(self) -> bool {
-        !self.is_custom() && builtin(self).is_some_and(|e| e.deleted)
-    }
+               
+
+   
 
     /// Can its name and file types be changed, and can it be deleted? The user's categories and
     /// the built-in ones by file type; not General (where everything else goes) nor Torrents
