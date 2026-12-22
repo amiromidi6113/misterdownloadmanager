@@ -254,10 +254,14 @@ pub const fn mark(source: &'static str) -> &'static str {
 }
 
 /// The translation of `source` (English); `source` itself when there is none.
-pub fn t(source: &str) -> &str {
+pub fn rtl() -> bool {
     let l = lang();
-    base().t(l, source)
+    if base().code(l) == "fa" {
+        return false;
+    }
+    base().rtl(l)
 }
+
 
 /// The translation of `source` in `context` (the same English with different meanings).
 pub fn tc<'a>(context: &str, source: &'a str) -> &'a str {
