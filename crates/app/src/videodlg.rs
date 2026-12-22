@@ -278,6 +278,18 @@ const BUTTONS_Y: f32 = 389.0 + PART_ROWS;
 
 /// The window's least width on the desktop (it opens at it).
 const LEAST_W: f32 = 500.0;
+impl VideoDialog {
+    /// حالت فشرده شبیه پنجره IDM وقتی کیفیت از افزونه انتخاب شده باشد
+    fn idm_compact(&self) -> bool {
+        self.preloaded.is_some()
+            && self.list.is_none()
+            && !self.part_on
+            && !self.subtitles_only()
+            && self.video.is_some()
+            && self.error.is_none()
+    }
+}
+
 
 /// The window's width: the desktop's, as wide as the user made it (#2848), or on a phone
 /// (phone.rs) the page's: the address, the list and the fields take what it leaves.
@@ -1192,12 +1204,17 @@ impl VideoDialog {
             ctx.request_repaint();
         }
         self.follow_thumbnail(ctx, rt);
-        let height = 422.0
-            + PART_ROWS
-            + self.split_row()
-            + self.lower_rows()
-            + COVER_ROW
-            + phone_buttons_extra(ctx);
+        let height = if self.idm_compact() {
+            210.0 + phone_buttons_extra(ctx)
+        } else {
+            422.0
+                + PART_ROWS
+                + self.split_row()
+                + self.lower_rows()
+                + COVER_ROW
+                + phone_buttons_extra(ctx)
+        };
+
         let out = if self.phone {
             // A phone: a page of its own, built from phonekit's parts (videophone.rs).
             self.phone_page(ctx, rt)
@@ -1913,7 +1930,73 @@ impl VideoDialog {
         } else if self.phone {
             // A phone: the qualities are a sheet over this page; here, the one chosen.
             self.phone_quality_button(ui, o, busy, error_in_list);
+        } else { 
+                    let compact = self.idm_compact();
+        if compact {
+            let mut size_str = crate::i18n::t("size unknown").to_owned();
+            let mut ext_str = "MP4".to_owned();
+            if let Some((_, choices)) = &self.video
+                && let Some(c) = choices.get(self.chosen)
+            {
+                size_str = choice_size(c).0;
+                ext_str = saved_ext(c, self.container_of(c)).to_ascii_uppercase();
+            }
+            let right_panel_w = 105.0;
+            let form_right = width(ui.ctx()) - 11.0 - right_panel_w;
+            let labels = [crate::i18n::t("Save to"), crate::i18n::t("File name")];
+            let widest = labels
+                .iter()
+                .map(|l| winui::text_width(&p, l))
+                .fold(0.0, f32::max);
+            let bx = (11.0 + widest + 6.0).clamp(70.0, 140.0);
+
+            winui::fit(ui, &p, o.x + 11.0, o.y + 106.0, labels[0], winui::TEXT(), o.x + bx - 5.0, ("video-compact", 0));
+            winui::edit(
+                ui,
+                r(o, bx, 93.0, (form_right - 30.0) - bx, 21.0),
+                &mut self.folder,
+                true,
+                false,
+            );
+            if winui::button(
+                ui,
+                r(o, form_right - 22.0, 93.0, 22.0, 21.0),
+                "...",
+                ButtonKind::Normal,
+                false,
+                None,
+            )
+            .clicked()
+            {
+                let from = self.folder.clone();
+                winui::start_pick(ui.ctx(), "video-folder", move || {
+                    rfd::FileDialog::new().set_directory(from).pick_folder()
+                });
+            }
+            if let Some(d) = winui::picked(ui.ctx(), "video-folder") {
+                self.folder = d.display().to_string();
+            }
+
+            winui::fit(ui, &p, o.x + 11.0, o.y + 137.0, labels[1], winui::TEXT(), o.x + bx - 5.0, ("video-compact", 1));
+            let name_rc = r(o, bx, 124.0, form_right - bx, 21.0);
+            let name_resp = winui::name_edit(ui, name_rc, &mut self.name, true);
+            if let Some(problem) = self.name_problem() {
+                winui::error_frame(ui.painter(), name_rc);
+                name_resp.on_hover_text(problem);
+            }
+
+            let box_x = form_right + 12.0;
+            let file_sample = format!("video.{}", ext_str.to_ascii_lowercase());
+            crate::fileicons::paint_at(
+                ui,
+                &p,
+                crate::fileicons::Kind::File(&file_sample),
+                pos2(box_x + 28.0, o.y + 92.0),
+                32.0,
+            );
+            winui::text_right(&p, width(ui.ctx()) - 14.0, o.y + 142.0, &size_str, winui::TEXT());
         } else {
+
             // The choices: the shared row list.
             // Taller by what the user gave the window (#2848).
             let list = r(o, 11.0, 94.0, width(ui.ctx()) - 22.0, 150.0 + self.grown);
@@ -2148,6 +2231,7 @@ impl VideoDialog {
         label(ui, 359.0 + dy, labels[3], part_shade);
         self.chapters_row(ui, low, bx, ffmpeg.is_some());
         self.cover_row(ui, low, bx, ffmpeg.is_some());
+        }
 
         // The choices belong to the address looked up: an edited address is looked up first
         // (it downloaded the new page with the old one's format and name).
@@ -2163,7 +2247,8 @@ impl VideoDialog {
                     && !self.name.trim().is_empty()
             }
         };
-        let buttons_y = self.buttons_y();
+        let buttons_y = if compact { 172.0 } else { self.buttons_y() };
+
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
         let name_problem = self.name_problem();
