@@ -1,4 +1,4 @@
-//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
+﻿//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
 //! download list at IDM 6.42's measured positions, plus the download actions behind them.
 
 use std::collections::{HashMap, HashSet};
@@ -52,7 +52,7 @@ enum Pending {
     Video(Box<crate::videodlg::VideoAdd>, bool),
 }
 
-/// What Options → Downloads → "If a duplicate download link is added" (0 ask, 1 numbered name,
+/// What Options ? Downloads ? "If a duplicate download link is added" (0 ask, 1 numbered name,
 /// 2 overwrite, 3 open or resume) makes of a new download ([`duplicate_step`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DupStep {
@@ -603,16 +603,16 @@ enum WindowAct {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Cmd {
     AddUrl,
-    /// Help → a page of the website (`""` = home).
+    /// Help ? a page of the website (`""` = home).
     HelpPage(&'static str),
     Shortcuts,
     ReportProblem,
     CheckUpdates,
     About,
-    /// Downloads → Statistics..., Help → Statistics... (#2434).
+    /// Downloads ? Statistics..., Help ? Statistics... (#2434).
     Statistics,
     TellFriend,
-    /// Help → Support MDM: the creator's GitHub Sponsors page in the browser.
+    /// Help ? Support MDM: the creator's GitHub Sponsors page in the browser.
     Support,
     Exit,
     Stop,
@@ -628,17 +628,17 @@ enum Cmd {
     /// Start / stop a queue (index into `App::queues`).
     StartQueue(usize),
     StopQueue(usize),
-    /// Queue right-click → Edit queue (its files) / Schedule; Delete; Create new queue.
-    /// Tasks → Show drop target (shown / hidden); the drop target's Show main window.
+    /// Queue right-click ? Edit queue (its files) / Schedule; Delete; Create new queue.
+    /// Tasks ? Show drop target (shown / hidden); the drop target's Show main window.
     ToggleDropTarget,
-    /// View → Mini mode (#2689): shown / closed.
+    /// View ? Mini mode (#2689): shown / closed.
     ToggleMiniMode,
     ShowMain,
     /// MDM's window menu ([`Popup::Window`]): the main window minimized, maximized, restored or
     /// closed (as its title bar's buttons).
     #[cfg_attr(windows, allow(dead_code))]
     Window(WindowAct),
-    /// Tasks → Export / Import (D-021): IDM's export file (.ef2), a text file, or the clipboard.
+    /// Tasks ? Export / Import (D-021): IDM's export file (.ef2), a text file, or the clipboard.
     Export {
         ef2: bool,
     },
@@ -647,11 +647,11 @@ enum Cmd {
         ef2: bool,
     },
     ImportClipboard,
-    /// Tasks → Export / Import → Download list backup... (#2723): the whole list, its queues,
+    /// Tasks ? Export / Import ? Download list backup... (#2723): the whole list, its queues,
     /// categories and settings in one file, and back.
     ExportList,
     ImportList,
-    /// Right-click → Export unfinished download..., Tasks → Export / Import → Unfinished
+    /// Right-click ? Export unfinished download..., Tasks ? Export / Import ? Unfinished
     /// download... (#2698): one stopped download's data so far in one file, and back on another
     /// computer.
     ExportUnfinished,
@@ -668,58 +668,58 @@ enum Cmd {
     ScheduleQueue(usize),
     DeleteQueue(usize),
     NewQueue,
-    /// Categories right-click → Browse: open the category's folder.
+    /// Categories right-click ? Browse: open the category's folder.
     Browse(Category),
-    /// List right-click → On Double click → Open (true) / Properties.
+    /// List right-click ? On Double click ? Open (true) / Properties.
     DoubleClickOpen(bool),
-    /// Right-click → Add to queue → queue index; Delete from queue.
+    /// Right-click ? Add to queue ? queue index; Delete from queue.
     AddToQueue(usize),
     RemoveFromQueue,
     ToggleCategories,
-    /// View → Preview pane, the toolbar's toggle, Alt+P (#1368).
+    /// View ? Preview pane, the toolbar's toggle, Alt+P (#1368).
     TogglePreview,
-    /// View → Dark Mode support.
+    /// View ? Dark Mode support.
     ToggleDarkMode,
-    /// View → Always dark (#60).
+    /// View ? Always dark (#60).
     ToggleAlwaysDark,
-    /// View → Theme → a theme (#45): a built-in's id or a theme file's name.
+    /// View ? Theme ? a theme (#45): a built-in's id or a theme file's name.
     Theme(&'static str),
-    /// View → Theme → Open themes folder.
+    /// View ? Theme ? Open themes folder.
     OpenThemesFolder,
-    /// View → Theme → Add a theme file: a theme or a Base16 or pywal colour scheme, copied
+    /// View ? Theme ? Add a theme file: a theme or a Base16 or pywal colour scheme, copied
     /// into the themes folder and picked.
     AddThemeFile,
-    /// View → Draw with → OpenGL / Direct3D, Vulkan or Metal (#89, #206), from the next start.
+    /// View ? Draw with ? OpenGL / Direct3D, Vulkan or Metal (#89, #206), from the next start.
     #[cfg(gpu)]
     DrawWith(crate::renderer::Api),
-    /// View → Draw with → Software (#2729): a software renderer, from the next start.
+    /// View ? Draw with ? Software (#2729): a software renderer, from the next start.
     #[cfg(gpu)]
     DrawSoftware,
-    /// View → Draw with → Download Mesa's software renderer (Windows, #476): its offer.
+    /// View ? Draw with ? Download Mesa's software renderer (Windows, #476): its offer.
     #[cfg(windows)]
     SoftwareRenderer,
-    /// View → Window system → Automatic (`None`), X11 (XWayland) or Wayland (Linux, #624), from
+    /// View ? Window system ? Automatic (`None`), X11 (XWayland) or Wayland (Linux, #624), from
     /// the next start.
     #[cfg(target_os = "linux")]
     WindowSystem(Option<crate::settings::WindowSystemPick>),
-    /// View → Interface size → a size in percent (#262).
+    /// View ? Interface size ? a size in percent (#262).
     InterfaceSize(u16),
-    /// View → Font → Choose a font file (#1489): the interface's text in a TrueType or OpenType
+    /// View ? Font ? Choose a font file (#1489): the interface's text in a TrueType or OpenType
     /// file picked from disk.
     InterfaceFont,
-    /// View → Font → System font (#1489): back to the computer's own font.
+    /// View ? Font ? System font (#1489): back to the computer's own font.
     InterfaceFontSystem,
-    /// View → Font → the file in use, shown by its name (#1489): choosing it again reads that
+    /// View ? Font ? the file in use, shown by its name (#1489): choosing it again reads that
     /// saved file (a missing one then says so, like a fresh pick).
     InterfaceFontFile,
-    /// View → Font → a text size in percent (#1489).
+    /// View ? Font ? a text size in percent (#1489).
     InterfaceTextSize(u16),
-    /// View → Text → Smooth (`true`) or Classic (Windows).
+    /// View ? Text ? Smooth (`true`) or Classic (Windows).
     #[cfg(windows)]
     SmoothText(bool),
-    /// View → Language: a catalog's code, or follow Windows (`None`).
+    /// View ? Language: a catalog's code, or follow Windows (`None`).
     Language(Option<&'static str>),
-    /// View → Language...: the language picker.
+    /// View ? Language...: the language picker.
     ChooseLanguage,
     Open,
     OpenWith,
@@ -732,79 +732,79 @@ enum Cmd {
     Properties,
     /// Show or hide a list column (data slot).
     ToggleColumn(usize),
-    /// Header right-click → Columns..., View → Customize URL List...: the Columns dialog.
+    /// Header right-click ? Columns..., View ? Customize URL List...: the Columns dialog.
     ColumnsDialog,
-    /// Downloads → Speed Limiter.
+    /// Downloads ? Speed Limiter.
     LimiterOn,
     LimiterOff,
     LimiterSettings,
-    /// Downloads → Scheduler (also the toolbar button).
+    /// Downloads ? Scheduler (also the toolbar button).
     Scheduler,
-    /// Downloads → Options (also the toolbar button).
+    /// Downloads ? Options (also the toolbar button).
     Options,
-    /// Tasks → Add batch download: an address with a `*` over a range.
+    /// Tasks ? Add batch download: an address with a `*` over a range.
     Batch,
-    /// Tasks → Add batch download from clipboard (#709): the copied text's links in Link
+    /// Tasks ? Add batch download from clipboard (#709): the copied text's links in Link
     /// grabber, or a copied numbered address in Batch download.
     BatchClipboard,
-    /// Tasks → Download video from a page… (yt-dlp, M9).
+    /// Tasks ? Download video from a page… (yt-dlp, M9).
     VideoPage,
-    /// Add torrent → Add magnet link… (M15): the Add torrent dialog, empty or with the
+    /// Add torrent ? Add magnet link… (M15): the Add torrent dialog, empty or with the
     /// clipboard's magnet.
     AddMagnet,
-    /// Add torrent → Open torrent file…: pick a .torrent, then the Add torrent dialog.
+    /// Add torrent ? Open torrent file…: pick a .torrent, then the Add torrent dialog.
     OpenTorrentFile,
-    /// Add torrent → Torrent settings… (sharing after finishing, Windows associations).
+    /// Add torrent ? Torrent settings… (sharing after finishing, Windows associations).
     TorrentSettings,
-    /// Right-click → Torrent (#39): read every piece again; ask the trackers again; add
+    /// Right-click ? Torrent (#39): read every piece again; ask the trackers again; add
     /// trackers (a window); copy its magnet link.
     TorrentRecheck,
     TorrentReannounce,
-    /// Right-click → Torrent → Download in order, and its first and last pieces first (#39).
+    /// Right-click ? Torrent ? Download in order, and its first and last pieces first (#39).
     TorrentInOrder,
     TorrentEndsFirst,
     TorrentAddTrackers,
-    /// Right-click → Torrent → Share limits... (#2738): its own share limits and what happens
+    /// Right-click ? Torrent ? Share limits... (#2738): its own share limits and what happens
     /// when one is reached.
     TorrentShareLimits,
     TorrentFiles,
-    /// Right-click → Torrent → Details... (#2800): the torrent's window (its progress window), finished
+    /// Right-click ? Torrent ? Details... (#2800): the torrent's window (its progress window), finished
     /// or not; on a phone its page.
     TorrentWindow,
     TorrentCopyMagnet,
-    /// Right-click → Torrent → Save .torrent file as...: a copy of the .torrent MDM keeps for it
+    /// Right-click ? Torrent ? Save .torrent file as...: a copy of the .torrent MDM keeps for it
     /// (a magnet's once its file list is known).
     TorrentSaveFile,
-    /// Right-click → Send to → a paired MDM (#2141), by its id (8 hex digits, as a number):
+    /// Right-click ? Send to ? a paired MDM (#2141), by its id (8 hex digits, as a number):
     /// the list may change between the menu and the click.
     SendTo(u32),
-    /// Right-click → Send to → Pair a device... (#2141): Options → Remote → Send to devices.
+    /// Right-click ? Send to ? Pair a device... (#2141): Options ? Remote ? Send to devices.
     SendToDevices,
-    /// Tasks → RSS feeds… (also the Add Torrent button's arrow), #39: true opens it on its
+    /// Tasks ? RSS feeds… (also the Add Torrent button's arrow), #39: true opens it on its
     /// Download rules tab.
     RssFeeds(bool),
-    /// Right-click → Refresh download address: open the source page, edit the address.
+    /// Right-click ? Refresh download address: open the source page, edit the address.
     RefreshAddress,
-    /// Right-click → Verify checksum… (beyond IDM).
+    /// Right-click ? Verify checksum… (beyond IDM).
     VerifyChecksum,
-    /// Right-click → Extract (beyond IDM, #37): a finished archive, into its folder.
+    /// Right-click ? Extract (beyond IDM, #37): a finished archive, into its folder.
     Extract,
-    /// Right-click → Test archive (#1661): read a finished ZIP, 7z or RAR back and check it.
+    /// Right-click ? Test archive (#1661): read a finished ZIP, 7z or RAR back and check it.
     TestArchive,
-    /// Tasks → Link grabber… (#37): the window, empty (links pasted in) or as it is.
+    /// Tasks ? Link grabber… (#37): the window, empty (links pasted in) or as it is.
     LinkGrabber,
-    /// Downloads → Find (Ctrl-F) / Find Next (F3).
+    /// Downloads ? Find (Ctrl-F) / Find Next (F3).
     Find,
     FindNext,
-    /// View → Arrange files: sort by a column (data slot), or by order of addition.
+    /// View ? Arrange files: sort by a column (data slot), or by order of addition.
     Arrange(Option<usize>),
-    /// Header right-click → Clear all filters.
+    /// Header right-click ? Clear all filters.
     ClearFilters,
     /// Every download the list shows (Ctrl+A).
     SelectAll,
     /// The All Downloads view (an empty list's link).
     ShowAll,
-    /// Header right-click → Reset columns.
+    /// Header right-click ? Reset columns.
     ResetColumns,
     None,
 }
@@ -953,7 +953,7 @@ pub(crate) struct BinChoice {
     )>,
     /// Each folder's bin looked up once, by the list's size (no file looked at).
     bins: crate::trash::Bins,
-    /// Options → General → "Delete files for good" (#2661): no file goes to the bin, and no
+    /// Options ? General ? "Delete files for good" (#2661): no file goes to the bin, and no
     /// drive is asked whether it has one.
     for_good: bool,
 }
@@ -1534,7 +1534,7 @@ const STRIP_H: f32 = 22.0;
 
 impl Cmd {
     /// The key that runs this command anywhere in the main window, as the shortcuts list writes
-    /// it (Help → Keyboard shortcuts); menus show it beside the item.
+    /// it (Help ? Keyboard shortcuts); menus show it beside the item.
     fn hint(&self) -> Option<&'static str> {
         Some(match self {
             Cmd::AddUrl => "Ctrl+N",
@@ -2025,7 +2025,7 @@ pub struct App {
     updates: Option<crate::help::Updates>,
     shortcuts: Option<crate::help::Shortcuts>,
     tell_friend: Option<crate::help::TellFriend>,
-    /// The language picker (View → Language...).
+    /// The language picker (View ? Language...).
     lang_picker: Option<crate::langpick::Picker>,
     /// The first start's setup (#1839): the language, the video helpers and the browser
     /// extension in one window, and whether this run has weighed it.
@@ -2049,7 +2049,7 @@ pub struct App {
     /// Downloads that went to another folder because theirs can't be written (#2544): their
     /// notices, one at a time.
     moved_notices: std::collections::VecDeque<crate::moved::Notice>,
-    /// Tasks → Export / Import → Download list backup... (#2723): a backup being written or
+    /// Tasks ? Export / Import ? Download list backup... (#2723): a backup being written or
     /// read, and the Import download list window once one is read.
     list_backup: crate::listbackup::Work,
     list_import: Option<crate::listbackup::ImportWindow>,
@@ -2115,7 +2115,7 @@ pub struct App {
     updates_auto: bool,
     settings: Settings,
     speed_settings: Option<dialogs::SpeedSettings>,
-    /// Downloads → Statistics... (#2434).
+    /// Downloads ? Statistics... (#2434).
     stats_window: Option<crate::statswin::StatsWindow>,
     scheduler: Option<crate::scheduler::Scheduler>,
     options: Option<crate::options::OptionsDialog>,
@@ -2123,7 +2123,7 @@ pub struct App {
     /// start (`None`: the download and its data go), or its file was given another place
     /// (`Some((dest, start))`: the data so far goes, it starts over there when `start`).
     after_stop: Vec<(u64, Option<(PathBuf, bool)>)>,
-    /// Tasks → Show drop target: the floating box links are dragged onto.
+    /// Tasks ? Show drop target: the floating box links are dragged onto.
     drop_target: Option<crate::droptarget::DropTarget>,
     /// The tray icon's downloads panel while it shows (#1365).
     tray_panel: Option<crate::traypanel::Panel>,
@@ -2142,7 +2142,7 @@ pub struct App {
     /// Downloads that started behind Download File Info and were sent to Download later: they
     /// stop once the queue selection panel picks a queue, and run on if it is cancelled (#2203).
     queue_pick_stops: Vec<u64>,
-    /// Link grabber (#37): links from the browser, Tasks → Import, drops and pastes, in
+    /// Link grabber (#37): links from the browser, Tasks ? Import, drops and pastes, in
     /// packages to tick before adding.
     grabber: Option<crate::grabber::Grabber>,
     /// Add URL's web pages being read for their files (`crate::pagefiles`), each with what
@@ -2228,26 +2228,26 @@ pub struct App {
     phone_delete: Option<phonedl::DeleteAsk>,
     phone_sign_in: Option<phonedl::SignIn>,
     phone_more: bool,
-    /// Selection mode's ⋮ sheet, for the first download picked, and the submenu shown as a
+    /// Selection mode's ? sheet, for the first download picked, and the submenu shown as a
     /// choice dialog (its commands) (phonedl.rs).
     phone_pick_more: Option<u64>,
     phone_pick_sub: Option<(crate::phonekit::Dialog, Vec<Cmd>, Option<u64>)>,
     phone_sort: Option<crate::phonekit::Dialog>,
     /// Create folder, opened by `/show create-folder` (its check and screenshots).
     phone_folder_ask: Option<dialogs::CreateFolder>,
-    /// Add to queue → Create new queue on a phone: its name's dialog, and the downloads the new
+    /// Add to queue ? Create new queue on a phone: its name's dialog, and the downloads the new
     /// queue takes once named.
     phone_new_queue: Option<(crate::phonekit::Dialog, Vec<u64>)>,
-    /// Right-click → Torrent → Add trackers… (#39).
+    /// Right-click ? Torrent ? Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
-    /// A torrent's Peers tab → Add peers... (#2738).
+    /// A torrent's Peers tab ? Add peers... (#2738).
     add_peers: Option<crate::torrentdlg::AddPeers>,
-    /// A torrent's Trackers tab → Edit tracker... (#2738).
+    /// A torrent's Trackers tab ? Edit tracker... (#2738).
     edit_tracker: Option<crate::torrentdlg::EditTracker>,
-    /// A torrent's Trackers tab → Remove tracker, or Edit tracker's box emptied (#2738), asking
+    /// A torrent's Trackers tab ? Remove tracker, or Edit tracker's box emptied (#2738), asking
     /// first: the download, the tracker's address and the question.
     confirm_tracker_remove: Option<(u64, String, dialogs::Confirm)>,
-    /// Right-click → Torrent → Share limits... (#2738).
+    /// Right-click ? Torrent ? Share limits... (#2738).
     share_limits: Option<crate::sharelimits::ShareLimits>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
     /// RSS feeds and their download rules (#39, rss.rs), kept in rss.json; the window; the
@@ -2344,10 +2344,10 @@ pub struct App {
     last_window_focused: Option<bool>,
     /// Set on an unfocused -> focused transition and consumed after the next list draw (#2574).
     recheck_visible_on_focus: bool,
-    /// Options → Proxy / Socks → Network adapter (#35): the watch, the route seen last frame, and
+    /// Options ? Proxy / Socks ? Network adapter (#35): the watch, the route seen last frame, and
     /// the downloads stopped because it changed, to start again when it allows.
     netwatch: crate::netwatch::NetWatch,
-    /// Options → Accounts (#44): the debrid accounts downloads go through, and what they were
+    /// Options ? Accounts (#44): the debrid accounts downloads go through, and what they were
     /// set up from (so they are set up again only when that changes).
     debrid: mdm_debrid::Debrid,
     debrid_from: u64,
@@ -2413,7 +2413,7 @@ pub struct App {
     global: std::sync::Arc<mdm_engine::limiter::Limiter>,
     /// Connection caps learned per host, shared by every download.
     host_limits: std::sync::Arc<mdm_engine::hosts::HostLimits>,
-    /// Scheduler → Download limits: traffic in the window, and what the limit holds back.
+    /// Scheduler ? Download limits: traffic in the window, and what the limit holds back.
     quota: crate::quota::Quota,
     /// "Show warning before stopping downloads": the notice, while open.
     limit_notice: Option<dialogs::LimitNotice>,
@@ -2447,13 +2447,13 @@ pub struct App {
     headless: bool,
     /// Add batch download from clipboard (#709): its read, until it answers.
     batch_clip: Option<crate::clipboard::Prefill>,
-    /// Tasks → Import → From clipboard: its read, until it answers.
+    /// Tasks ? Import ? From clipboard: its read, until it answers.
     import_clip: Option<crate::clipboard::Prefill>,
     confirm_delete: Option<dialogs::ConfirmDelete>,
     confirm_delete_missing: Option<dialogs::ConfirmDeleteMissing>,
     /// The Columns dialog (header right-click).
     columns_dialog: Option<dialogs::Columns>,
-    /// Queue right-click → Delete, asking first: the queue and the question.
+    /// Queue right-click ? Delete, asking first: the queue and the question.
     confirm_queue_delete: Option<(usize, dialogs::Confirm)>,
     /// Redownload, asking first: the download and the question.
     confirm_redownload: Option<(u64, dialogs::Confirm)>,
@@ -2476,7 +2476,7 @@ pub struct App {
     rss_saver: store::Saver,
     /// When the light/dark mode was last checked against Windows' app mode.
     theme_checked: Option<Instant>,
-    /// The zoom (View → Interface size, #262) the windows were last drawn at: a change is saved,
+    /// The zoom (View ? Interface size, #262) the windows were last drawn at: a change is saved,
     /// and the windows that don't follow by themselves are made to (`follow_zoom`).
     zoom: f32,
     /// The main window was brought inside the screen after the start (scale::fit_window).
@@ -2490,7 +2490,7 @@ pub struct App {
     /// `remember_layout`): read again when they change, or when it hadn't said.
     #[cfg(target_os = "linux")]
     frame_read: Option<(egui::Rect, egui::Rect, egui::Vec2)>,
-    /// View → Theme's choices (#45), and the number of the theme watcher's answer they come from
+    /// View ? Theme's choices (#45), and the number of the theme watcher's answer they come from
     /// (`lookwatch::theme_files`: taken again when it changes).
     theme_list: Vec<crate::themefile::Entry>,
     theme_files_seen: u64,
@@ -2558,7 +2558,7 @@ pub struct App {
     /// answer, #536), and the local date then (a clock that goes back is not midnight).
     clock: Option<u32>,
     clock_day: Option<chrono::NaiveDate>,
-    /// Scheduler → "Wake the computer to run this queue": the wake set with the system (#142).
+    /// Scheduler ? "Wake the computer to run this queue": the wake set with the system (#142).
     wake: crate::wake::Waker,
     /// Commands from ipc.rs (command line, second launch, browser).
     commands: std::sync::mpsc::Receiver<ipc::Incoming>,
@@ -2980,7 +2980,7 @@ pub(crate) fn menu_needs_window(cmd: &ipc::Command) -> bool {
 enum VideoGoes {
     /// Downloading now, its progress window up.
     Start,
-    /// Into the queue the selection panel asks for (Options → Downloads).
+    /// Into the queue the selection panel asks for (Options ? Downloads).
     AskQueue,
     /// Into the main queue, nothing asked.
     MainQueue,
@@ -2991,15 +2991,14 @@ enum VideoGoes {
 /// with Options' "only add to the queue") asks nothing in MDM's window, which the browser's
 /// choice doesn't open: it goes into the main queue, as the browser's own downloads do then
 /// (`open_url`'s silent path). Never in no queue at all, which a cancelled panel would leave it.
-fn video_goes(start_now: bool, from_menu: bool, queue_panel: bool) -> VideoGoes {
+fn video_goes(start_now: bool, _from_menu: bool, _queue_panel: bool) -> VideoGoes {
     if start_now {
         VideoGoes::Start
-    } else if queue_panel && !from_menu {
-        VideoGoes::AskQueue
     } else {
         VideoGoes::MainQueue
     }
 }
+
 
 /// A download's cookie jar holding the browser's cookies the extension handed over with it
 /// (#1540), each with the domain and path the browser keeps for it; none when it sent none (the
@@ -3171,12 +3170,12 @@ impl App {
         self
     }
 
-    /// Asked to quit (File → Exit, `/exit`, the Scheduler's "Exit when done"): [`App::quit`].
+    /// Asked to quit (File ? Exit, `/exit`, the Scheduler's "Exit when done"): [`App::quit`].
     pub fn wants_exit(&self) -> bool {
         self.exiting
     }
 
-    /// Every way MDM is asked to quit comes here: File → Exit, the tray's Exit, `/exit` (the
+    /// Every way MDM is asked to quit comes here: File ? Exit, the tray's Exit, `/exit` (the
     /// command line, a second launch), Update now, and a queue's or a download's "Exit when done".
     /// The close that follows quits whatever Options' "Keep running when closing the window" says
     /// (`tray::on_close`); only closing the window itself follows that setting. As the app goes
@@ -3202,7 +3201,7 @@ impl App {
         // The look (#45): the chosen theme before anything is drawn.
         crate::theme::select(&crate::theme::startup_id(&loaded.settings.theme), ctx);
         crate::theme::apply(ctx);
-        // The zoom lib.rs started at (View → Interface size, #262).
+        // The zoom lib.rs started at (View ? Interface size, #262).
         let zoom = crate::scale::startup(loaded.settings.interface_size);
         let mut settings = loaded.settings;
         if settings.limiter_on_startup {
@@ -3262,10 +3261,10 @@ impl App {
         crate::extension::repair_at_start();
         // The categories, for code that only has a `Category` (the list's own below too).
         settings.publish_categories();
-        // The remote control (#141): off unless Options → Remote turned it on. It sets a test
+        // The remote control (#141): off unless Options ? Remote turned it on. It sets a test
         // copy to listen on 127.0.0.1 only, before the aria2 RPC listens.
         let remote = crate::remote::start(&rt, sink.clone(), &settings);
-        // The aria2 RPC (#2171): off unless Options → Remote → aria2 RPC... turned it on.
+        // The aria2 RPC (#2171): off unless Options ? Remote ? aria2 RPC... turned it on.
         let aria2_server = aria2::start(&rt, sink, &settings);
         // Started with the session where a window can't be hidden (Wayland, #226): minimized.
         if start == crate::Start::Minimized {
@@ -3307,7 +3306,7 @@ impl App {
         app.remote = remote;
         app.aria2_server = Some(aria2_server);
         app.aria2_apply();
-        // Click'n'Load (#37): off unless Options → Archives and Link grabber turned it on.
+        // Click'n'Load (#37): off unless Options ? Archives and Link grabber turned it on.
         if let Err(why) = app.cnl.listen(app.settings.cnl_on) {
             // i18n: title of the notice when Click'n'Load couldn't start
             app.notice = Some((crate::i18n::mark("Click'n'Load"), why));
@@ -3392,7 +3391,7 @@ impl App {
             _ => View::All,
         };
         let show_categories = settings.show_categories;
-        // Click'n'Load (#37): made here, listening only once `new` starts it (Options →
+        // Click'n'Load (#37): made here, listening only once `new` starts it (Options ?
         // Archives and Link grabber turns it on).
         let cnl = crate::cnl::Cnl::new(rt.clone(), ctx.clone());
         let deferred_torrent_queue: Vec<u64> = items
@@ -3923,7 +3922,7 @@ impl App {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
             crate::i18n::fmt(
-                // i18n: the status strip while Tasks → Import reads a file; {file} is its name
+                // i18n: the status strip while Tasks ? Import reads a file; {file} is its name
                 crate::i18n::t("Reading {file}..."),
                 &[("file", &crate::i18n::isolate(&file))],
             )
@@ -4370,7 +4369,7 @@ impl App {
         self.dirty = true;
     }
 
-    /// Options → Downloads → "Start downloading immediately while displaying Download File    /// Info": once the address answered (name and size known) and its folder exists, the
+    /// Options ? Downloads ? "Start downloading immediately while displaying Download File    /// Info": once the address answered (name and size known) and its folder exists, the
     /// download starts behind the dialog; the dialog's answer then keeps, moves or drops it.
     fn start_early(&mut self, fi: &mut FileInfo) {
         // On a phone nothing downloads before the user says so (#2202): its data may be
@@ -4533,7 +4532,7 @@ impl App {
     }
 
     /// Downloads added with Later (or by a batch): into the main queue, or the queue chosen in
-    /// the selection panel when `ask` (Options → Downloads).
+    /// the selection panel when `ask` (Options ? Downloads).
     fn queue_later(&mut self, ids: Vec<u64>, ask: bool) {
         if ids.is_empty() {
             return;
@@ -4691,7 +4690,7 @@ impl App {
             crate::i18n::fmt(
                 // i18n: the notice shown once, the first time a download comes from a browser's private (incognito) window: it stays in MDM's list like any other, after a restart too; where to turn that off. {options} = the Options window, {general} = its General tab, {checkbox} = the checkbox "Keep private-window downloads in the list"
                 crate::i18n::t(
-                    "Downloads from a browser's private window stay in MDM's list like any other, also after MDM restarts; their cookies are never saved. To keep them in memory only, untick {options} → {general} → {checkbox}.",
+                    "Downloads from a browser's private window stay in MDM's list like any other, also after MDM restarts; their cookies are never saved. To keep them in memory only, untick {options} ? {general} ? {checkbox}.",
                 ),
                 &[
                     ("options", crate::i18n::t("Options")),
@@ -5360,7 +5359,7 @@ impl App {
         points.push(
             if phone {
                 // i18n: "Keep sharing?" window on a phone, a point: where the answer can be changed later
-                crate::i18n::t("You can change this any time in Settings → Torrents.")
+                crate::i18n::t("You can change this any time in Settings ? Torrents.")
             } else {
                 // i18n: "Keep sharing?" window, a point: where the answer can be changed later
                 crate::i18n::t("You can change this any time in Torrent settings.")
@@ -5648,7 +5647,7 @@ impl App {
             // MDM_CRASH_TEST=1 only (crash.rs): the crash reports' own check.
             "crash-test" => crate::crash::test(tab),
             "batch" => self.run(Cmd::Batch, None, ctx),
-            // Tasks → Add batch download from clipboard (#709's checks: off-screen, the
+            // Tasks ? Add batch download from clipboard (#709's checks: off-screen, the
             // clipboard is MDM_TEST_CLIPBOARD's file).
             "batch-clipboard" => self.run(Cmd::BatchClipboard, None, ctx),
             "find" => self.run(Cmd::Find, None, ctx),
@@ -5675,7 +5674,7 @@ impl App {
                     }
                 }
             }
-            // Mesa's software renderer's window (#476), as View → Draw with opens it.
+            // Mesa's software renderer's window (#476), as View ? Draw with opens it.
             #[cfg(windows)]
             "software-renderer" => self.run(Cmd::SoftwareRenderer, None, ctx),
             // Update now's end-to-end tests (feature `test-update`, never in a release): Update
@@ -5725,7 +5724,7 @@ impl App {
                 self.tray_panel = Some(panel);
                 ctx.request_ui_pass(egui::ViewportId::ROOT);
             }
-            // Mini mode (#2689's shots and checks), as View → Mini mode opens it; `mini-mode:menu`
+            // Mini mode (#2689's shots and checks), as View ? Mini mode opens it; `mini-mode:menu`
             // with its menu open (off-screen copies only: a menu is a window of its own), and
             // `mini-mode:paused` with its first download paused from it.
             "mini-mode" => {
@@ -5860,7 +5859,7 @@ impl App {
                 self.firewall_ask = Some(FirewallAsk { watch, seen: false });
             }
             "torrent-settings" => {
-                // A phone: the page Settings → Torrents' row opens, at once.
+                // A phone: the page Settings ? Torrents' row opens, at once.
                 if phone::active(ctx) {
                     self.torrent_settings.get_or_insert_with(|| {
                         crate::torrentdlg::TorrentSettings::new(&self.settings)
@@ -5881,7 +5880,7 @@ impl App {
                     }
                 }
             }
-            // The first download's Peers tab → Add peers... (a torrent, #2738); `add-peers:<a>,<b>`
+            // The first download's Peers tab ? Add peers... (a torrent, #2738); `add-peers:<a>,<b>`
             // with addresses typed (the docs' screenshots).
             "add-peers" if first.is_some() => {
                 if tab == "ok" && crate::offscreen() {
@@ -5914,14 +5913,14 @@ impl App {
                     d.press_download();
                 }
             }
-            // `ban-peer:<ip:port>`: the first download's Peers tab → Ban this peer (off-screen
+            // `ban-peer:<ip:port>`: the first download's Peers tab ? Ban this peer (off-screen
             // test copies).
             "ban-peer" if first.is_some() && !tab.is_empty() && crate::offscreen() => {
                 self.ban_peer(first.unwrap_or_default(), tab);
             }
             // The first download's: Add trackers (a torrent), its right-click menu.
             "add-trackers" if first.is_some() => self.run(Cmd::TorrentAddTrackers, first, ctx),
-            // The first download's Trackers tab → Edit tracker... (#2738): `edit-tracker:<from>`,
+            // The first download's Trackers tab ? Edit tracker... (#2738): `edit-tracker:<from>`,
             // or `<from>|<to>` with the new address typed (screenshots); `edit-tracker:ok` presses
             // OK (off-screen test copies).
             "edit-tracker" if first.is_some() && !tab.is_empty() => {
@@ -5936,7 +5935,7 @@ impl App {
                         Some(crate::torrentdlg::EditTracker::new(id, from).typed(to));
                 }
             }
-            // `remove-tracker:<address>`: the first download's Trackers tab → Remove tracker,
+            // `remove-tracker:<address>`: the first download's Trackers tab ? Remove tracker,
             // its question; `remove-tracker:yes` or `:no` answers it (off-screen test copies).
             "remove-tracker" if (tab == "yes" || tab == "no") && crate::offscreen() => {
                 self.answer_tracker_remove(tab == "yes");
@@ -5944,9 +5943,9 @@ impl App {
             "remove-tracker" if first.is_some() && !tab.is_empty() => {
                 self.ask_tracker_remove(first.unwrap_or_default(), tab.to_owned());
             }
-            // The first download's Torrent → Share limits... (a torrent).
+            // The first download's Torrent ? Share limits... (a torrent).
             "share-limits" if first.is_some() => self.run(Cmd::TorrentShareLimits, first, ctx),
-            // The first download's Torrent → Files... (a torrent).
+            // The first download's Torrent ? Files... (a torrent).
             "torrent-files" if first.is_some() => {
                 self.run(Cmd::TorrentFiles, first, ctx);
                 // `torrent-files:rename[:<new name>]`: Rename's box on its first row (#2738).
@@ -5957,7 +5956,7 @@ impl App {
                     w.ask_rename(name.map(str::to_owned));
                 }
             }
-            // The first download's Torrent → Save .torrent file as... (MDM_TEST_SAVE_AS answers).
+            // The first download's Torrent ? Save .torrent file as... (MDM_TEST_SAVE_AS answers).
             "save-torrent" if first.is_some() => self.run(Cmd::TorrentSaveFile, first, ctx),
             // rss:rules opens it on its Download rules tab.
             "rss" => self.run(Cmd::RssFeeds(tab == "rules"), None, ctx),
@@ -6075,7 +6074,7 @@ impl App {
             // `video-link:<address>`: an address as Add URL takes a video's page, asking first
             // when it names a video and its playlist (#2737; the question's screenshots).
             "video-link" if !tab.is_empty() => self.open_video_page(tab, Default::default()),
-            // Download video from a page → Helpers... (#51).
+            // Download video from a page ? Helpers... (#51).
             "video-helpers" => {
                 self.run(Cmd::VideoPage, None, ctx);
                 if let Some(v) = &mut self.video_dlg {
@@ -6227,11 +6226,11 @@ impl App {
             }
             "shortcuts" => self.run(Cmd::Shortcuts, None, ctx),
             // The Help menu's windows and Download a gallery, for screenshots (#192). updates
-            // asks GitHub, as Help → Check for updates does.
+            // asks GitHub, as Help ? Check for updates does.
             "tell-friend" => self.run(Cmd::TellFriend, None, ctx),
             "updates" => self.run(Cmd::CheckUpdates, None, ctx),
             "checksum" if first.is_some() => self.run(Cmd::VerifyChecksum, first, ctx),
-            // Right-click → Test archive on the first download (#1661), for screenshots and
+            // Right-click ? Test archive on the first download (#1661), for screenshots and
             // checks: its outcome's message box.
             "test-archive" if first.is_some() => self.run(Cmd::TestArchive, first, ctx),
             "gallery" => {
@@ -6309,15 +6308,15 @@ impl App {
                     p.show_tab(tab);
                 }
             }
-            // View → Theme → Add a theme file, as its dialog answers (#45):
+            // View ? Theme ? Add a theme file, as its dialog answers (#45):
             // `theme-add:<path>` (tests of a scheme's import without the system's dialog).
             "theme-add" => {
                 self.add_theme_file(std::path::Path::new(tab), ctx);
             }
-            // Tasks → Import, as its dialog answers: `import:<path>` (tests of a large or wrong
+            // Tasks ? Import, as its dialog answers: `import:<path>` (tests of a large or wrong
             // file without the system's dialog, #805).
             "import" => self.import_file(std::path::Path::new(tab)),
-            // Tasks → Export / Import → Download list backup..., as their dialogs answer (#2723):
+            // Tasks ? Export / Import ? Download list backup..., as their dialogs answer (#2723):
             // `list-export:<file>` and `list-import:<file>`, off-screen test copies only (a person
             // picks the file in its dialog).
             "list-export" if crate::offscreen() && !tab.is_empty() => {
@@ -6330,7 +6329,7 @@ impl App {
             // that download (the first one when no name is given); off-screen test copies only,
             // as their dialogs answer: `part-export-tick` ticks "Include request headers and
             // cookies", `part-export-save:<file>` writes the package there (Export... and the
-            // Save dialog), `part-import:<file>` reads one (Tasks → Import and the Open dialog),
+            // Save dialog), `part-import:<file>` reads one (Tasks ? Import and the Open dialog),
             // `part-import-to:<folder>` imports it there (the folder typed, then Import).
             "part-export" => {
                 let id = self
@@ -6363,13 +6362,13 @@ impl App {
                     w.start(ctx);
                 }
             }
-            // View → Theme → a theme, as the menu picks it (#45): `theme:native` (tests of the
+            // View ? Theme ? a theme, as the menu picks it (#45): `theme:native` (tests of the
             // live switch without a click).
             "theme" => {
                 let id = crate::chrome::label(tab);
                 self.run(Cmd::Theme(id), None, ctx);
             }
-            // View → Font → Choose a font file..., as its dialog answers: `font:<path>` (tests of
+            // View ? Font ? Choose a font file..., as its dialog answers: `font:<path>` (tests of
             // a file that can't be used without the system's dialog, #1489).
             "font" => self.set_interface_font(Some(std::path::PathBuf::from(tab)), false, ctx),
             // A menu of the menu bar open (menu:0 is Tasks), for screenshots; menu:3:draw opens
@@ -6379,14 +6378,14 @@ impl App {
                 let (index, sub) = tab.split_once(':').unwrap_or((tab, ""));
                 let index = index.parse().unwrap_or(0);
                 self.open_menu = Some(index);
-                // menu:3:theme opens View → Theme (#45), menu:3:size View → Interface size (#262),
-                // menu:3:font View → Font (#1489).
+                // menu:3:theme opens View ? Theme (#45), menu:3:size View ? Interface size (#262),
+                // menu:3:font View ? Font (#1489).
                 let wanted = match sub {
                     "draw" => "Draw with",
                     "theme" => "Theme",
                     "size" => "&Interface size",
                     "font" => "&Font",
-                    // menu:0:export / menu:0:import: Tasks → Export / Import (#2723).
+                    // menu:0:export / menu:0:import: Tasks ? Export / Import (#2723).
                     "export" => "E&xport",
                     "import" => "&Import",
                     _ => "",
@@ -6456,7 +6455,7 @@ impl App {
                     "sounds" => 8,
                     "regional" => 9,
                     "remote" | "pair" | "sendto" | "aria2" => 11,
-                    // Downloads → Customize "Download progress" dialog → Edit... (#1041).
+                    // Downloads ? Customize "Download progress" dialog ? Edit... (#1041).
                     "progress" => 3,
                     _ => 0,
                 };
@@ -6470,22 +6469,22 @@ impl App {
                         .map(|o| o.with_category(category, &downloads));
                 }
                 self.raise_options = true;
-                // General → Download panels → Edit... (the video button's settings).
+                // General ? Download panels ? Edit... (the video button's settings).
                 if tab == "panels" {
                     self.options = self.options.take().map(|o| o.with_panels());
                 }
                 // A window over a page (screenshots, #192): options:test, options:account,
                 // options:progress.
                 self.options = self.options.take().map(|o| o.with_window(tab));
-                // Remote → Pair a device... (the docs' screenshots, #141).
+                // Remote ? Pair a device... (the docs' screenshots, #141).
                 if tab == "pair" {
                     self.options = self.options.take().map(|o| o.with_pairing());
                 }
-                // Remote → Send to devices... (#2141).
+                // Remote ? Send to devices... (#2141).
                 if tab == "sendto" {
                     self.options = self.options.take().map(|o| o.with_send_to());
                 }
-                // Remote → aria2 RPC... (#2171).
+                // Remote ? aria2 RPC... (#2171).
                 if tab == "aria2" {
                     self.options = self.options.take().map(|o| o.with_aria2_window());
                 }
@@ -6751,7 +6750,7 @@ impl App {
         }) {
             return;
         }
-        // Options → Downloads → "Show start download dialog" off: start (or only queue) at once.
+        // Options ? Downloads ? "Show start download dialog" off: start (or only queue) at once.
         let skip_dialog = !self.settings.show_start_dialog;
         if cmd.later || cmd.silent || skip_dialog {
             let guessed = cmd.name.is_none();
@@ -6801,7 +6800,7 @@ impl App {
     }
 
     /// The headers and options `url`'s requests go with: the download's own `login`, else the
-    /// one Options → Sites Logins has for its address, else an FTP address's own (its resume
+    /// one Options ? Sites Logins has for its address, else an FTP address's own (its resume
     /// state keeps the address without the password); the browser's Referer, Cookie,
     /// User-Agent and form (`context`); Options' connections, proxy and User-Agent.
     ///
@@ -7127,7 +7126,7 @@ impl App {
         })
     }
 
-    /// A download that starts opens its progress window, as Options → Downloads → Customize
+    /// A download that starts opens its progress window, as Options ? Downloads ? Customize
     /// "Download progress" dialog says (#1041), minimized when it says so (#1966).
     fn progress_window(&mut self, id: u64) {
         // No windows in a headless run: nothing would ever show it, or close it.
@@ -7143,7 +7142,7 @@ impl App {
     }
 
     /// Start or resume a download; `show` opens its progress dialog (IDM's default), unless
-    /// Options → Downloads → Customize "Download progress" dialog turned it off (#1041).
+    /// Options ? Downloads ? Customize "Download progress" dialog turned it off (#1041).
     /// A confirmed Rename (`Item::rename_on_complete`) of a download with nothing of its own on
     /// the disk yet becomes its name now: there is no file to rename later, and the name it has
     /// may be the reason it can't start (too long for its folder, #1102). A torrent, a gallery
@@ -7448,7 +7447,7 @@ impl App {
     }
 
     /// A download's number of connections for its progress window (#2687) and the most it may
-    /// have: what its connections keep now while it runs, else its own number (Properties →
+    /// have: what its connections keep now while it runs, else its own number (Properties ?
     /// Connection...), else what Options and the site rules give its address. None for one
     /// without such a number to change: a torrent, a video's or a gallery's helper, a service's
     /// transfer, a ZIP's files, a finished one.
@@ -8811,14 +8810,14 @@ impl App {
         // off, no tray at all, or Linux with no tray host (#59: a hidden window couldn't come
         // back, and one that merely minimized could never be closed). macOS (#1125): the window
         // stays reachable through the Dock when the menu bar cannot host the icon.
-        // Asked to quit (`quit`: File → Exit, Cmd+Q, MDM → Quit, Exit when done…), the close quits
+        // Asked to quit (`quit`: File ? Exit, Cmd+Q, MDM ? Quit, Exit when done…), the close quits
         // whatever the option.
         if ctx.input(|i| i.viewport().close_requested()) {
             self.close_main_window(ctx, true);
         }
         #[cfg(target_os = "linux")]
         self.remaximize_tick();
-        // Options → General → "Minimize to the notification area" (#63): Minimize hides the
+        // Options ? General ? "Minimize to the notification area" (#63): Minimize hides the
         // window there too, where a tray shows the icon. Wayland can't hide a window: there it
         // stays minimized, in the dock, as it was.
         #[cfg(target_os = "linux")]
@@ -8933,8 +8932,8 @@ impl App {
         }
     }
 
-    /// Options → General → "Offer to download links copied to the clipboard": a newly copied
-    /// link to a listed file type (Options → File types) is handled as if a browser had sent
+    /// Options ? General ? "Offer to download links copied to the clipboard": a newly copied
+    /// link to a listed file type (Options ? File types) is handled as if a browser had sent
     /// it, so Download File Info opens with it (unless that window is turned off). Only read,
     /// never written; on by default. Also watches while a Refresh download address window is open
     /// (#1744).
@@ -8949,7 +8948,7 @@ impl App {
             return;
         };
         // Several links (or words) are not one address: the address parser drops line breaks,
-        // and made one address of a copied list (#709). They are for Tasks → Add batch download
+        // and made one address of a copied list (#709). They are for Tasks ? Add batch download
         // from clipboard.
         if text.contains(char::is_whitespace) {
             return;
@@ -8993,7 +8992,7 @@ impl App {
         }
         let name = mdm_engine::naming::file_name(None, &url);
         if mdm_engine::supported(&url) && self.settings.clipboard_type(&name) {
-            // On a site or at an address Options → File types leaves to the browser: left
+            // On a site or at an address Options ? File types leaves to the browser: left
             // alone here too (#3245), quietly.
             if mdm_ipc::capture::left_to_browser(
                 &self.settings.excluded_sites,
@@ -9164,7 +9163,7 @@ impl App {
         }
     }
 
-    /// File Properties → OK. Its resume state follows a new address or route beside the window
+    /// File Properties ? OK. Its resume state follows a new address or route beside the window
     /// ([`crate::deleter::Deleter::rewrite`]): its next start waits for it on its own task.
     fn apply_properties(&mut self, c: crate::properties::Changes) {
         let Some(item) = self.item(c.id) else { return };
@@ -9191,7 +9190,7 @@ impl App {
         // next start. The engine still checks it is the same file as it resumes.
         if let Some(own) = c.own {
             item.own = own;
-            // i18n: event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
+            // i18n: event log: File Properties ? Connection settings changed the download's own User-Agent, headers, proxy or connections
             item.note(crate::i18n::t("Connection settings changed").to_owned());
         }
         let readdressed = c.address.clone();
@@ -10662,7 +10661,7 @@ impl App {
         tracing::info!("headless: a video's page added");
     }
 
-    /// Download video from a page → Download Now / Later; or the browser's quality menu's
+    /// Download video from a page ? Download Now / Later; or the browser's quality menu's
     /// choice (`from_menu`), which never asks for a queue ([`video_goes`]). Through the
     /// duplicate check first ([`Self::add_video_checked`]).
     fn add_video(&mut self, add: crate::videodlg::VideoAdd, from_menu: bool) {
@@ -10996,7 +10995,7 @@ impl App {
             item.status = Status::Error;
             item.error = Some(
                 crate::i18n::t(
-                    "yt-dlp is not installed (Tasks → Download video from a page installs it)",
+                    "yt-dlp is not installed (Tasks ? Download video from a page installs it)",
                 )
                 .into(),
             );
@@ -11071,7 +11070,7 @@ impl App {
         }
     }
 
-    /// Download a gallery → Download Now / Later (#58): one row for the gallery, its folder its
+    /// Download a gallery ? Download Now / Later (#58): one row for the gallery, its folder its
     /// own.
     fn add_gallery(&mut self, add: crate::gallerydlg::GalleryAdd) {
         let preexisting = crate::deferred_rename::folder_has_any_entries(&add.folder);
@@ -11379,7 +11378,7 @@ impl App {
         );
     }
 
-    /// The debrid account torrents go to (#44): Options → Accounts' "Torrents and magnet links
+    /// The debrid account torrents go to (#44): Options ? Accounts' "Torrents and magnet links
     /// through the first account", with an account there.
     fn torrent_account(&self) -> Option<(u64, mdm_debrid::ServiceKind)> {
         (self.settings.debrid_on && self.settings.debrid_torrents)
@@ -11561,7 +11560,7 @@ impl App {
             self.progress_window(id);
         }
     }
-    /// Add torrent → Download Now / Later. Through the debrid account when torrents go there
+    /// Add torrent ? Download Now / Later. Through the debrid account when torrents go there
     /// (#44): the .torrent's magnet link (its hash, name and trackers) and the files ticked. The
     /// download added, if one was (not when the debrid account takes it).
     fn add_torrent(&mut self, add: crate::torrentdlg::TorrentAdd) -> Option<u64> {
@@ -11780,7 +11779,7 @@ impl App {
         Some(id)
     }
 
-    /// Right-click → Torrent → Download in order (`in_order`), or its first and last pieces
+    /// Right-click ? Torrent ? Download in order (`in_order`), or its first and last pieces
     /// first (#39): kept with the torrent, and applied now if it runs (the next piece each peer
     /// is asked for follows it).
     fn toggle_torrent_order(&mut self, id: u64, in_order: bool) {
@@ -12071,7 +12070,7 @@ impl App {
             self.rss.note(
                 now,
                 crate::i18n::fmt(
-                    // i18n: RSS feeds window, under the rules: not added, because every file of it is named in Add torrent → Excluded names
+                    // i18n: RSS feeds window, under the rules: not added, because every file of it is named in Add torrent ? Excluded names
                     crate::i18n::t("{title}: not added: every file of it is an excluded name"),
                     &[("title", &title_i)],
                 ),
@@ -12188,14 +12187,14 @@ impl App {
             .act(&self.rt, known, &spec, dest, protected, act);
     }
 
-    /// A torrent's Trackers tab → Remove tracker (#2738), or Edit tracker's box emptied: the
+    /// A torrent's Trackers tab ? Remove tracker (#2738), or Edit tracker's box emptied: the
     /// question first, with the tracker's address; nothing changes until it is answered Yes.
     fn ask_tracker_remove(&mut self, id: u64, url: String) {
         if !self.items.iter().any(|i| i.id == id && i.torrent.is_some()) {
             return;
         }
         let text = crate::i18n::fmt(
-            // i18n: the question before a torrent's tracker is removed (Trackers tab → Remove tracker); {tracker} is its address
+            // i18n: the question before a torrent's tracker is removed (Trackers tab ? Remove tracker); {tracker} is its address
             crate::i18n::t(
                 "Remove the tracker {tracker} from this torrent? Add trackers can put it back.",
             ),
@@ -12230,7 +12229,7 @@ impl App {
         }
     }
 
-    /// A torrent's Peers tab → Add peers... (#2738): its window, for download `id`.
+    /// A torrent's Peers tab ? Add peers... (#2738): its window, for download `id`.
     fn open_add_peers(&mut self, id: u64) {
         if let Some(i) = self
             .items
@@ -12241,8 +12240,8 @@ impl App {
         }
     }
 
-    /// A torrent's Peers tab → Ban this peer (#2738): its address (`addr`, `ip:port`) joins
-    /// Torrent settings → Banned peers, which the running session follows at once; the torrents
+    /// A torrent's Peers tab ? Ban this peer (#2738): its address (`addr`, `ip:port`) joins
+    /// Torrent settings ? Banned peers, which the running session follows at once; the torrents
     /// talking to it now let it go (`torrents::Act::Ban`).
     fn ban_peer(&mut self, id: u64, addr: &str) {
         let Some(ip) = addr
@@ -12263,7 +12262,7 @@ impl App {
         self.torrent_act(id, crate::torrents::Act::Ban { ip, all });
     }
 
-    /// What a list of a torrent's files changed (Torrent → Files..., its progress window's
+    /// What a list of a torrent's files changed (Torrent ? Files..., its progress window's
     /// Files tab, #2677): a rename inside it, the priorities, the files chosen.
     fn apply_files_change(&mut self, id: u64, change: crate::torrentfiles::FilesChange) {
         // Rename inside the torrent (#2738): on the disk and in the session, off this thread.
@@ -12430,7 +12429,7 @@ impl App {
                     if let (Some(spec), Some(owner)) = (item.torrent.as_mut(), owner) {
                         spec.ownership = Some(owner);
                     }
-                    // Torrent → Files... lists it again, at the new names.
+                    // Torrent ? Files... lists it again, at the new names.
                     if let Some(w) = self.torrent_files.as_mut().filter(|w| w.id == item.id) {
                         w.reload = true;
                     }
@@ -12438,7 +12437,7 @@ impl App {
                         self.notice = Some((crate::i18n::mark("Rename"), why));
                     }
                     crate::i18n::fmt(
-                        // i18n: event log entry: a file or folder inside a torrent was renamed (Torrent → Files..., Rename); {name} its new name
+                        // i18n: event log entry: a file or folder inside a torrent was renamed (Torrent ? Files..., Rename); {name} its new name
                         crate::i18n::t("Renamed to {name}"),
                         &[("name", &crate::i18n::isolate(name.trim()))],
                     )
@@ -12485,7 +12484,7 @@ impl App {
         let why = match crate::clipbatch::read(text) {
             crate::clipbatch::Clip::Links(found) => {
                 tracing::info!("add batch download from clipboard: {} links", found.len());
-                // i18n: Link grabber: where the links came from: the clipboard (Tasks → Add batch download from clipboard)
+                // i18n: Link grabber: where the links came from: the clipboard (Tasks ? Add batch download from clipboard)
                 let source = crate::i18n::t("Clipboard").to_owned();
                 self.show_import(found, source);
                 dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
@@ -12520,13 +12519,13 @@ impl App {
         };
         tracing::info!("add batch download from clipboard: nothing to download");
         self.notice = Some((
-            // i18n: title of the note when Tasks → Add batch download from clipboard finds nothing to download
+            // i18n: title of the note when Tasks ? Add batch download from clipboard finds nothing to download
             crate::i18n::mark("Add batch download from clipboard"),
             why.to_owned(),
         ));
     }
 
-    /// Tasks → Import → From clipboard, once the clipboard's text came (`None`: no text): every
+    /// Tasks ? Import ? From clipboard, once the clipboard's text came (`None`: no text): every
     /// link or `.ef2` block found in it into Link grabber, or a note when there is nothing to
     /// import.
     fn import_from_clipboard(&mut self, text: Option<&str>, ctx: &egui::Context) {
@@ -12559,7 +12558,7 @@ impl App {
         dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
     }
 
-    /// With one folder for every download (Options → Save to, #1973): General's folder as the
+    /// With one folder for every download (Options ? Save to, #1973): General's folder as the
     /// windows show a folder, for an empty Save to box to name.
     fn one_folder_shown(&self) -> Option<String> {
         self.settings.one_folder.then(|| {
@@ -12569,7 +12568,7 @@ impl App {
         })
     }
 
-    /// Batch download → OK: every address goes to the main download queue (IDM's default; its
+    /// Batch download ? OK: every address goes to the main download queue (IDM's default; its
     /// queue selection panel is not built yet), into Save to's folder if one was given, else
     /// each into its category's folder.
     fn add_batch(&mut self, added: crate::batch::Added) {
@@ -12613,12 +12612,12 @@ impl App {
     /// off; `query: "list"` gives every download and the total speed, `action` acts on
     /// downloads ([`App::act`]) — only while it is on.
     ///
-    /// A paired device's command (the remote control, #141) is answered while Options → Remote
+    /// A paired device's command (the remote control, #141) is answered while Options ? Remote
     /// is on, whatever the automation API's switch: it may list, add and act, nothing else.
     fn answer(&mut self, cmd: &ipc::Command, ctx: &egui::Context) -> String {
         use ipc::api::{ApiAnswer, ErrorAnswer, ListAnswer, line};
         // The aria2 RPC (#2171, its own server in this process): whatever the automation
-        // API's switch, while Options → Remote → aria2 RPC... is on.
+        // API's switch, while Options ? Remote ? aria2 RPC... is on.
         if let Some(ask) = &cmd.aria2 {
             return self.aria2_answer(ask);
         }
@@ -12917,7 +12916,7 @@ impl App {
         }
         let (Some(remote), Some(first)) = (&self.remote, urls.first()) else {
             return line(&ErrorAnswer {
-                error: "the remote control isn't listening (Options → Remote)".into(),
+                error: "the remote control isn't listening (Options ? Remote)".into(),
                 code: Some("remote-off".into()),
             });
         };
@@ -13090,7 +13089,7 @@ impl App {
             None,
             None,
             cmd,
-            // i18n: where a download came from (its Properties): a phone or computer paired in Options → Remote
+            // i18n: where a download came from (its Properties): a phone or computer paired in Options ? Remote
             crate::i18n::mark("from a paired device"),
         );
         self.name_guessed(id, true);
@@ -13128,7 +13127,7 @@ impl App {
         slot
     }
 
-    /// Right-click → Send to's entries (#2141): each paired MDM, and Pair a device... at the end.
+    /// Right-click ? Send to's entries (#2141): each paired MDM, and Pair a device... at the end.
     fn send_to_entries(&self) -> Vec<MenuEntry<Cmd>> {
         use MenuEntry::{Item as I, Sep};
         let peers = self.remote.as_ref().map(|r| r.peers()).unwrap_or_default();
@@ -13147,7 +13146,7 @@ impl App {
         if !out.is_empty() {
             out.push(Sep);
         }
-        // i18n: right-click → Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
+        // i18n: right-click ? Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
         out.push(I(
             "Pair a device...",
             Cmd::SendToDevices,
@@ -13640,7 +13639,7 @@ impl App {
         category
     }
 
-    /// Options → OK: keep the new settings and act on what changed.
+    /// Options ? OK: keep the new settings and act on what changed.
     fn apply_options(&mut self, mut new: Settings) {
         if new.categories_added_since(&self.settings) {
             new.category_folders_initialized = false;
@@ -13660,13 +13659,13 @@ impl App {
         crate::regional::set(&self.settings.regional);
         crate::model::set_speed_bits(self.settings.speed_bits);
         crate::webmark::set(self.settings.mark_downloads);
-        // Options → Remote: listening started, stopped or moved.
+        // Options ? Remote: listening started, stopped or moved.
         if let Some(r) = &self.remote {
             r.apply(crate::remote::config(&self.settings));
         }
-        // Options → Remote → aria2 RPC... (#2171): the same.
+        // Options ? Remote ? aria2 RPC... (#2171): the same.
         self.aria2_apply();
-        // Options → Archives and Link grabber: Click'n'Load turned on or off; off forgets the
+        // Options ? Archives and Link grabber: Click'n'Load turned on or off; off forgets the
         // sites' answers, so a blocked site can be asked again.
         if !self.settings.cnl_on {
             self.settings.cnl_sites.clear();
@@ -13717,7 +13716,7 @@ impl App {
             crate::theme::set_smooth_text(ctx, now.smooth_text);
         }
         if now.interface_font != before.interface_font {
-            // Read as View → Font reads a pick: saved once it is in use (a file that can't be
+            // Read as View ? Font reads a pick: saved once it is in use (a file that can't be
             // read says so, and the font in use stays).
             self.settings.interface_font = before.interface_font.clone();
             self.set_interface_font(now.interface_font.clone(), true, ctx);
@@ -13726,7 +13725,7 @@ impl App {
         ctx.request_repaint();
     }
 
-    /// Options → Sounds: play the sound for event `i` (complete, failed, queue started,
+    /// Options ? Sounds: play the sound for event `i` (complete, failed, queue started,
     /// queue stopped/finished) when it is on.
     fn sound(&self, i: usize) {
         if let Some((true, file)) = self.settings.sounds.get(i)
@@ -13947,7 +13946,7 @@ impl App {
         self.wake.keep_awake(why);
     }
 
-    /// Scheduler → Download limits: stop at the limit, go on when the window has room.
+    /// Scheduler ? Download limits: stop at the limit, go on when the window has room.
     fn check_limits(&mut self, now: Instant) {
         self.quota
             .record(now, self.items.iter().map(|i| (i.id, i.downloaded)));
@@ -14004,7 +14003,7 @@ impl App {
         }
     }
 
-    /// A download that just failed: when Options → Connection's "Retries when a download fails"
+    /// A download that just failed: when Options ? Connection's "Retries when a download fails"
     /// allows another try and its reason may pass (`mdm_engine::Error::transient`: the network,
     /// a busy or unreachable server, a timeout; never a missing file, a refused sign-in or a
     /// full disk), it starts again by itself after the engine's own wait
@@ -14250,7 +14249,7 @@ impl App {
 
     /// A download's progress window: opened, back from the notification area, or brought to
     /// the front. A torrent's is its window, finished or not (#2800: its files, peers and
-    /// sharing): double click and right-click → Torrent → Details... open it once finished too.
+    /// sharing): double click and right-click ? Torrent ? Details... open it once finished too.
     fn open_window(&mut self, id: u64) {
         if !self.progress.iter().any(|p| p.id == id) {
             self.progress.push(
@@ -14419,9 +14418,9 @@ impl App {
                 }
             }
             Cmd::AddThemeFile => {
-                // i18n: title of the file dialog of View → Theme → Add a theme file
+                // i18n: title of the file dialog of View ? Theme ? Add a theme file
                 let title = crate::i18n::t("Add a theme file").to_owned();
-                // i18n: the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
+                // i18n: the kind of file View ? Theme ? Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
                 let kinds = crate::i18n::t("Themes and colour schemes").to_owned();
                 let all = crate::i18n::t("All files").to_owned();
                 winui::start_pick(&self.ui_ctx, "app-theme-file", move || {
@@ -14444,9 +14443,9 @@ impl App {
             // Every window at once (the frames after this one); saved by `follow_zoom`.
             Cmd::InterfaceSize(percent) => crate::scale::set(ctx, percent),
             Cmd::InterfaceFont => {
-                // i18n: title of the file dialog of View → Font → Choose a font file
+                // i18n: title of the file dialog of View ? Font ? Choose a font file
                 let title = crate::i18n::t("Choose a font file").to_owned();
-                // i18n: the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
+                // i18n: the kind of file View ? Font ? Choose a font file lists: TrueType and OpenType font files
                 let kinds = crate::i18n::t("Font files").to_owned();
                 let all = crate::i18n::t("All files").to_owned();
                 winui::start_pick(&self.ui_ctx, "app-interface-font", move || {
@@ -14718,7 +14717,7 @@ impl App {
                     self.tell_friend = Some(crate::help::TellFriend::new());
                 }
             }
-            // A phone: sharing, the connection and the speed are Settings → Torrents' rows; its
+            // A phone: sharing, the connection and the speed are Settings ? Torrents' rows; its
             // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
             Cmd::TorrentSettings
                 if phone::active(ctx)
@@ -14890,7 +14889,7 @@ impl App {
                     phonesystem::SystemPage::Queue(phonesystem::QueuePage::new(&name)),
                 )));
             }
-            // On a phone, for downloads (Add to queue → Create new queue): the new queue's name,
+            // On a phone, for downloads (Add to queue ? Create new queue): the new queue's name,
             // then it takes them, where the person is (no jump to the Queues tab).
             Cmd::NewQueue if phone::active(ctx) && !self.targets(target).is_empty() => {
                 let name = self.free_queue_name();
@@ -15231,7 +15230,7 @@ impl App {
             self.dirty = true;
         }
         // A password opened an archive (the package's, a saved one, or one typed with "Remember
-        // it"): first in Options → Archives' list.
+        // it"): first in Options ? Archives' list.
         for pw in self.extracts.take_vault() {
             self.settings.remember_archive_password(&pw);
             self.dirty = true;
@@ -15259,7 +15258,7 @@ impl App {
         for id in close {
             self.close_finished(id, &early);
         }
-        // Options → Downloads: "Exit MDM when all downloads finish" (#2487): one has just
+        // Options ? Downloads: "Exit MDM when all downloads finish" (#2487): one has just
         // finished and nothing is left, so MDM ends as a queue's "Exit when done" ends it.
         if one_finished && self.settings.exit_when_all_done && self.all_done() {
             tracing::info!("exit when all downloads finish: nothing is left");
@@ -15871,7 +15870,8 @@ impl App {
         }
     }
 
-    fn toolbar_buttons(&self) -> [(Icon, &'static str, bool, Cmd); 12] {
+    fn toolbar_buttons(&self) -> Vec<(Icon, &'static str, bool, Cmd)> {
+
         let picked = self.chosen(None);
         // A finished torrent being shared stops too (#2577).
         // So does a failed one waiting to start again by itself (#2694).
@@ -15882,9 +15882,10 @@ impl App {
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
         let any_complete = self.items.iter().any(|i| i.status == Status::Complete);
-        [
+        let mut btns = vec![
+
             (Icon::AddUrl, "Add URL", true, Cmd::AddUrl),
-            (Icon::AddTorrent, "Add Torrent", true, Cmd::OpenTorrentFile),
+        
             // i18n: verb: continue the selected downloads
             (Icon::Resume, "Resume", resumable, Cmd::Resume),
             // i18n: verb: stop the selected downloads
@@ -15922,7 +15923,12 @@ impl App {
                 self.queues.first().is_some_and(|q| q.running),
                 Cmd::StopQueue(0),
             ),
-        ]
+                ];
+        if self.settings.torrent_associations == Some(true) {
+            btns.insert(1, (Icon::AddTorrent, "Add Torrent", true, Cmd::OpenTorrentFile));
+        }
+        btns
+
     }
 
     // ---- menus -----------------------------------------------------------------------------
@@ -15940,7 +15946,7 @@ impl App {
         let resumable = picked.iter().any(|i| i.can_start());
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
-        // Tasks → Export's address lists: only with downloads to list.
+        // Tasks ? Export's address lists: only with downloads to list.
         let any = !self.items.is_empty();
         #[allow(unused_mut)]
         let mut menu = match index {
@@ -15979,9 +15985,9 @@ impl App {
                     "E&xport",
                     true,
                     vec![
-                        // i18n: Tasks → Export submenu: save the whole download list (downloads, queues, categories, settings) to one file, to restore it here or on another computer
+                        // i18n: Tasks ? Export submenu: save the whole download list (downloads, queues, categories, settings) to one file, to restore it here or on another computer
                         I("&Download list backup...", Cmd::ExportList, true, false),
-                        // i18n: Tasks → Export submenu: save the selected stopped download's data so far to one file, to go on with it on another computer
+                        // i18n: Tasks ? Export submenu: save the selected stopped download's data so far to one file, to go on with it on another computer
                         I(
                             "&Unfinished download...",
                             Cmd::ExportUnfinished,
@@ -15996,7 +16002,7 @@ impl App {
                             false,
                         ),
                         I("To &text file...", Cmd::Export { ef2: false }, any, false),
-                        // i18n: Tasks → Export submenu: copy every download address to the clipboard
+                        // i18n: Tasks ? Export submenu: copy every download address to the clipboard
                         I("To &clipboard", Cmd::ExportClipboard, any, false),
                     ],
                 ),
@@ -16005,9 +16011,9 @@ impl App {
                     "&Import",
                     true,
                     vec![
-                        // i18n: Tasks → Import submenu: read a download list backup (saved with Tasks → Export → Download list backup...) and add its downloads to the list
+                        // i18n: Tasks ? Import submenu: read a download list backup (saved with Tasks ? Export ? Download list backup...) and add its downloads to the list
                         I("&Download list backup...", Cmd::ImportList, true, false),
-                        // i18n: Tasks → Import submenu: read an unfinished download exported on another computer (Export unfinished download...) and go on with it here
+                        // i18n: Tasks ? Import submenu: read an unfinished download exported on another computer (Export unfinished download...) and go on with it here
                         I(
                             "&Unfinished download...",
                             Cmd::ImportUnfinished,
@@ -16027,7 +16033,7 @@ impl App {
                             true,
                             false,
                         ),
-                        // i18n: Tasks → Import submenu: read download links from the clipboard into Link grabber
+                        // i18n: Tasks ? Import submenu: read download links from the clipboard into Link grabber
                         I("From &clipboard", Cmd::ImportClipboard, true, false),
                     ],
                 ),
@@ -16201,7 +16207,7 @@ impl App {
                 I("Support &MDM", Cmd::Support, true, false),
             ],
         };
-        // View → Theme (MDM's, #45), after Always dark; then Draw with (#89, #206), where wgpu is
+        // View ? Theme (MDM's, #45), after Always dark; then Draw with (#89, #206), where wgpu is
         // built (Windows, Linux, macOS: renderer.rs).
         if let Some(at) = menu
             .iter()
@@ -16225,7 +16231,7 @@ impl App {
         menu
     }
 
-    /// View → Theme (#45): the built-in themes, the theme files in the themes folder, and a way
+    /// View ? Theme (#45): the built-in themes, the theme files in the themes folder, and a way
     /// to that folder. Picked, a theme applies at once.
     fn theme_menu(&self) -> MenuEntry<Cmd> {
         use MenuEntry::{Item as I, Radio, Sep, Sub};
@@ -16233,11 +16239,11 @@ impl App {
         let mut items = Vec::new();
         let mut files = false;
         let on = |id: &str| chosen == id;
-        // i18n: View → Theme: MDM's own look, the default (IDM's layout, Windows 11's controls)
+        // i18n: View ? Theme: MDM's own look, the default (IDM's layout, Windows 11's controls)
         items.push(Radio("Classic", Cmd::Theme("classic"), true, on("classic")));
-        // i18n: View → Theme: the system's own colours (its accent colour, its high contrast)
+        // i18n: View ? Theme: the system's own colours (its accent colour, its high contrast)
         items.push(Radio("Native", Cmd::Theme("native"), true, on("native")));
-        // i18n: View → Theme: black and white with strong edges, for low vision
+        // i18n: View ? Theme: black and white with strong edges, for low vision
         items.push(Radio(
             "High contrast",
             Cmd::Theme("high-contrast"),
@@ -16245,19 +16251,19 @@ impl App {
             on("high-contrast"),
         ));
         items.push(Sep);
-        // i18n: View → Theme: a style theme's name (Windows 8's flat look); keep "Metro" unless your language writes it otherwise
+        // i18n: View ? Theme: a style theme's name (Windows 8's flat look); keep "Metro" unless your language writes it otherwise
         items.push(Radio("Metro", Cmd::Theme("metro"), true, on("metro")));
-        // i18n: View → Theme: a style theme's name (GNOME's look, the Linux desktop), a name: keep "Adwaita" as written
+        // i18n: View ? Theme: a style theme's name (GNOME's look, the Linux desktop), a name: keep "Adwaita" as written
         items.push(Radio("Adwaita", Cmd::Theme("adwaita"), true, on("adwaita")));
-        // i18n: View → Theme: a style theme's name (KDE Plasma's look, the Linux desktop), a name: keep "Breeze" as written
+        // i18n: View ? Theme: a style theme's name (KDE Plasma's look, the Linux desktop), a name: keep "Breeze" as written
         items.push(Radio("Breeze", Cmd::Theme("breeze"), true, on("breeze")));
-        // i18n: View → Theme: a style theme's name (Windows XP's look), a name: keep "Luna" as written
+        // i18n: View ? Theme: a style theme's name (Windows XP's look), a name: keep "Luna" as written
         items.push(Radio("Luna", Cmd::Theme("luna"), true, on("luna")));
-        // i18n: View → Theme: a style theme's name (Windows 7's glassy look), a name: keep "Aero" as written
+        // i18n: View ? Theme: a style theme's name (Windows 7's glassy look), a name: keep "Aero" as written
         items.push(Radio("Aero", Cmd::Theme("aero"), true, on("aero")));
-        // i18n: View → Theme: a style theme's name (Mac OS X's look), a name: keep "Aqua" as written
+        // i18n: View ? Theme: a style theme's name (Mac OS X's look), a name: keep "Aqua" as written
         items.push(Radio("Aqua", Cmd::Theme("aqua"), true, on("aqua")));
-        // i18n: View → Theme: a style theme's name (a white canvas, emerald fills, 6-point corners), a name: keep "Emerald" as written
+        // i18n: View ? Theme: a style theme's name (a white canvas, emerald fills, 6-point corners), a name: keep "Emerald" as written
         items.push(Radio("Emerald", Cmd::Theme("emerald"), true, on("emerald")));
         let wal = crate::themefile::PYWAL;
         for e in self.theme_list.iter().filter(|e| e.path.is_some()) {
@@ -16267,7 +16273,7 @@ impl App {
             }
             // pywal's colours, where `wal` writes them, followed as it writes them again.
             if e.id == wal && e.name == wal {
-                // i18n: View → Theme: the colours of pywal (a program making colour schemes from the wallpaper), followed as they change; a name: keep "pywal" as written
+                // i18n: View ? Theme: the colours of pywal (a program making colour schemes from the wallpaper), followed as they change; a name: keep "pywal" as written
                 items.push(Radio("pywal", Cmd::Theme(wal), true, chosen == wal));
                 continue;
             }
@@ -16276,15 +16282,15 @@ impl App {
             items.push(Radio(name, Cmd::Theme(id), true, e.id == chosen));
         }
         items.push(Sep);
-        // i18n: View → Theme: picks a theme file or a Base16 or pywal colour scheme, copies it into the themes folder and uses it
+        // i18n: View ? Theme: picks a theme file or a Base16 or pywal colour scheme, copies it into the themes folder and uses it
         items.push(I("Add a theme file…", Cmd::AddThemeFile, true, false));
-        // i18n: View → Theme: opens the folder where theme files go (TOML or JSON)
+        // i18n: View ? Theme: opens the folder where theme files go (TOML or JSON)
         items.push(I("Open themes folder", Cmd::OpenThemesFolder, true, false));
         // i18n: View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
         Sub("Theme", true, items)
     }
 
-    /// View → Interface size (#262): every window larger, as a browser zooms (Ctrl + / Ctrl − /
+    /// View ? Interface size (#262): every window larger, as a browser zooms (Ctrl + / Ctrl ? /
     /// Ctrl 0 too). The size shown is the zoom drawn now, a test run's MDM_ZOOM too.
     fn interface_size_menu(&self) -> MenuEntry<Cmd> {
         let now = crate::scale::of_zoom(self.zoom);
@@ -16300,15 +16306,15 @@ impl App {
         MenuEntry::Sub("&Interface size", true, items)
     }
 
-    /// View → Font (#1489): the file the interface's text is drawn in, and its own size, both
-    /// apart from View → Interface size (which zooms every window). Applies at once.
+    /// View ? Font (#1489): the file the interface's text is drawn in, and its own size, both
+    /// apart from View ? Interface size (which zooms every window). Applies at once.
     fn font_menu(&self) -> MenuEntry<Cmd> {
         use MenuEntry::{Item as I, Radio, Sep};
         let chosen = crate::theme::chosen_ui_font();
         let chosen_on = chosen.is_some();
-        // i18n: View → Font: the computer's own font, the default (Segoe UI on Windows)
+        // i18n: View ? Font: the computer's own font, the default (Segoe UI on Windows)
         let system = Radio("&System font", Cmd::InterfaceFontSystem, true, !chosen_on);
-        // i18n: View → Font: a TrueType or OpenType font file on disk to draw the interface's text in
+        // i18n: View ? Font: a TrueType or OpenType font file on disk to draw the interface's text in
         let file = I("Choose a font &file...", Cmd::InterfaceFont, true, false);
         let now = crate::theme::text_size();
         // The sizes sit in the Font menu itself: a submenu of a submenu can't open (Win32's
@@ -16342,21 +16348,21 @@ impl App {
         MenuEntry::Sub("&Font", true, items)
     }
 
-    /// View → Text (Windows): how the letters are drawn. Smooth is DirectWrite's natural look
+    /// View ? Text (Windows): how the letters are drawn. Smooth is DirectWrite's natural look
     /// (any size, each letter where it falls: easy to read on a dense screen); Classic is the
     /// hinted whole-pixel look of Windows' old controls. Applies at once.
     #[cfg(windows)]
     fn text_menu(&self) -> MenuEntry<Cmd> {
         let smooth = self.settings.smooth_text;
-        // i18n: View → Text: letters drawn smooth, as Windows' modern apps draw them, anti-aliased at any size
+        // i18n: View ? Text: letters drawn smooth, as Windows' modern apps draw them, anti-aliased at any size
         let a = MenuEntry::Radio("&Smooth", Cmd::SmoothText(true), true, smooth);
-        // i18n: View → Text: letters drawn the classic way, hinted to whole pixels (crisp, coarse on a dense screen)
+        // i18n: View ? Text: letters drawn the classic way, hinted to whole pixels (crisp, coarse on a dense screen)
         let b = MenuEntry::Radio("&Classic", Cmd::SmoothText(false), true, !smooth);
         // i18n: View menu: submenu choosing how the text is drawn (smooth or classic)
         MenuEntry::Sub("Te&xt", true, vec![a, b])
     }
 
-    /// View → Draw with (#89, #206): OpenGL or the system's own graphics API (Direct3D on
+    /// View ? Draw with (#89, #206): OpenGL or the system's own graphics API (Direct3D on
     /// Windows, Vulkan on Linux, Metal on macOS), used from the next start. Greyed lines say when
     /// what draws now isn't the choice: the system's API failed here (and why), OpenGL can't
     /// draw MDM here (#835), a software renderer draws, or the choice waits for the next start.
@@ -16376,38 +16382,38 @@ impl App {
         // and the one when that is because the card has no driver for it (Windows' WARP, #847).
         let (choice, failed_note, software_note, no_driver_note) = match gpu {
             Api::Direct3D => (
-                // i18n: View → Draw with: a graphics system's name (Microsoft's), usually kept as is
+                // i18n: View ? Draw with: a graphics system's name (Microsoft's), usually kept as is
                 Radio("Direct3D", draw, true, on && !soft_chosen),
-                // i18n: View → Draw with: a greyed note; Direct3D failed on this computer, so OpenGL draws the windows
+                // i18n: View ? Draw with: a greyed note; Direct3D failed on this computer, so OpenGL draws the windows
                 off("Direct3D didn't start here: OpenGL draws"),
-                // i18n: View → Draw with: a greyed note; Direct3D draws the windows through Windows' own software renderer (WARP) instead of a graphics card
+                // i18n: View ? Draw with: a greyed note; Direct3D draws the windows through Windows' own software renderer (WARP) instead of a graphics card
                 off("Direct3D draws with Windows' software renderer (WARP)"),
-                // i18n: View → Draw with: a greyed note; what draws the windows and why: Direct3D 12 through Windows' own software renderer (WARP, keep the name), because this computer's graphics card has no Direct3D 12 driver
+                // i18n: View ? Draw with: a greyed note; what draws the windows and why: Direct3D 12 through Windows' own software renderer (WARP, keep the name), because this computer's graphics card has no Direct3D 12 driver
                 Some(off(
                     "Direct3D 12 (WARP): this graphics card has no Direct3D 12 driver",
                 )),
             ),
             Api::Vulkan => (
-                // i18n: View → Draw with: a graphics system's name (Khronos', used on Linux), usually kept as is
+                // i18n: View ? Draw with: a graphics system's name (Khronos', used on Linux), usually kept as is
                 Radio("Vulkan", draw, true, on && !soft_chosen),
-                // i18n: View → Draw with: a greyed note; Vulkan failed on this computer, so OpenGL draws the windows
+                // i18n: View ? Draw with: a greyed note; Vulkan failed on this computer, so OpenGL draws the windows
                 off("Vulkan didn't start here: OpenGL draws"),
-                // i18n: View → Draw with: a greyed note; Vulkan draws the windows through a software renderer instead of a graphics card
+                // i18n: View ? Draw with: a greyed note; Vulkan draws the windows through a software renderer instead of a graphics card
                 off("Vulkan draws with a software renderer"),
                 None,
             ),
             _ => (
-                // i18n: View → Draw with: a graphics system's name (Apple's), usually kept as is
+                // i18n: View ? Draw with: a graphics system's name (Apple's), usually kept as is
                 Radio("Metal", draw, true, on && !soft_chosen),
-                // i18n: View → Draw with: a greyed note; Metal failed on this computer, so OpenGL draws the windows
+                // i18n: View ? Draw with: a greyed note; Metal failed on this computer, so OpenGL draws the windows
                 off("Metal didn't start here: OpenGL draws"),
-                // i18n: View → Draw with: a greyed note; Metal draws the windows through a software renderer instead of a graphics card
+                // i18n: View ? Draw with: a greyed note; Metal draws the windows through a software renderer instead of a graphics card
                 off("Metal draws with a software renderer"),
                 None,
             ),
         };
         let mut items = vec![
-            // i18n: View → Draw with: a graphics system's name, usually kept as is
+            // i18n: View ? Draw with: a graphics system's name, usually kept as is
             Radio(
                 "OpenGL",
                 Cmd::DrawWith(Api::OpenGl),
@@ -16421,7 +16427,7 @@ impl App {
         let mut offered = false;
         if renderer::SOFTWARE_HERE {
             let possible = renderer::software_possible();
-            // i18n: View → Draw with: a choice; the processor draws MDM's windows (a software renderer) instead of the graphics card, for a graphics driver that draws them wrongly
+            // i18n: View ? Draw with: a choice; the processor draws MDM's windows (a software renderer) instead of the graphics card, for a graphics driver that draws them wrongly
             items.push(Radio("Software", Cmd::DrawSoftware, possible, soft_chosen));
             if !possible {
                 items.extend(Self::software_renderer_items());
@@ -16446,12 +16452,12 @@ impl App {
             items.push(Sep);
             let asked = renderer::asked_software();
             items.push(if asked && llvmpipe {
-                // i18n: View → Draw with: a greyed note under Software; Mesa's software renderer, llvmpipe (keep the name), draws MDM's windows now
+                // i18n: View ? Draw with: a greyed note under Software; Mesa's software renderer, llvmpipe (keep the name), draws MDM's windows now
                 off("Software (llvmpipe) draws")
             } else if asked && software {
                 software_note
             } else if asked {
-                // i18n: View → Draw with: a greyed note under Software; no software renderer could start on this computer, so the graphics card draws MDM's windows (the log says why)
+                // i18n: View ? Draw with: a greyed note under Software; no software renderer could start on this computer, so the graphics card draws MDM's windows (the log says why)
                 off("No software renderer started here: the graphics card draws")
             } else {
                 off("Applies the next time MDM starts")
@@ -16461,7 +16467,7 @@ impl App {
             }
         } else if llvmpipe {
             items.push(Sep);
-            // i18n: View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+            // i18n: View ? Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
             items.push(off(
                 "Software (llvmpipe): no graphics card here has a driver for MDM",
             ));
@@ -16481,19 +16487,19 @@ impl App {
                     items.push(if software { software_note } else { failed_note });
                     // Why, under it ("it": Direct3D, Vulkan or Metal).
                     notes.push(match why {
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: no graphics card here has a driver for that graphics system ("it")
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: no graphics card here has a driver for that graphics system ("it")
                         Why::NoAdapter => off("No graphics card here has a driver for it"),
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the window stayed empty, so MDM started again with OpenGL
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: the window stayed empty, so MDM started again with OpenGL
                         Why::NoFirstFrame => off("Its first frame didn't show within 10 seconds"),
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM's window froze inside the graphics card's driver while it drew with that graphics system ("it": Direct3D), so MDM draws with OpenGL now
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: MDM's window froze inside the graphics card's driver while it drew with that graphics system ("it": Direct3D), so MDM draws with OpenGL now
                         Why::FrozeInDriver => {
                             off("The window froze inside the graphics driver with it")
                         }
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM crashed or was closed while starting with it
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: MDM crashed or was closed while starting with it
                         Why::EndedEarly => off("Its last start ended before its first frame"),
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
                         Why::LostTwice => off("The graphics card was lost twice in 10 minutes"),
-                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: another error, written in MDM's log
+                        // i18n: View ? Draw with: a greyed note under "… didn't start here"; why: another error, written in MDM's log
                         _ => off("It couldn't start: the log says why"),
                     });
                     notes.extend(again(renderer::gpu_again()));
@@ -16501,22 +16507,22 @@ impl App {
                 // A software renderer that draws for want of a card says only that.
                 (None, None) if software => items.push(software_note),
                 (None, None) if unfit.is_some() => {}
-                // i18n: View → Draw with: a greyed note under the choices; the choice takes effect when MDM is started again
+                // i18n: View ? Draw with: a greyed note under the choices; the choice takes effect when MDM is started again
                 (None, None) => notes.push(off("Applies the next time MDM starts")),
             }
             if let Some(why) = unfit {
                 notes.push(match why {
-                    // i18n: View → Draw with: a greyed note; this computer's OpenGL (its graphics driver) is too old, so MDM doesn't draw with it
+                    // i18n: View ? Draw with: a greyed note; this computer's OpenGL (its graphics driver) is too old, so MDM doesn't draw with it
                     Why::TooOld => off("OpenGL here is too old to draw MDM"),
-                    // i18n: View → Draw with: a greyed note; why MDM no longer draws with OpenGL: its window froze inside the graphics card's driver while OpenGL drew
+                    // i18n: View ? Draw with: a greyed note; why MDM no longer draws with OpenGL: its window froze inside the graphics card's driver while OpenGL drew
                     Why::FrozeInDriver => off("OpenGL froze inside the graphics driver here"),
-                    // i18n: View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed inside the graphics card's driver while OpenGL drew ("its": OpenGL's)
+                    // i18n: View ? Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed inside the graphics card's driver while OpenGL drew ("its": OpenGL's)
                     Why::CrashedInDriver => off("OpenGL crashed inside its driver here"),
-                    // i18n: View → Draw with: a greyed note; why MDM no longer draws with OpenGL: its window stayed empty for 10 seconds, so MDM started again another way
+                    // i18n: View ? Draw with: a greyed note; why MDM no longer draws with OpenGL: its window stayed empty for 10 seconds, so MDM started again another way
                     Why::NoFirstFrame => off("OpenGL's first frame didn't show within 10 seconds"),
-                    // i18n: View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed or was closed while starting with it
+                    // i18n: View ? Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed or was closed while starting with it
                     Why::EndedEarly => off("OpenGL's last start ended before its first frame"),
-                    // i18n: View → Draw with: a greyed note; why MDM no longer draws with OpenGL: it couldn't start on this computer
+                    // i18n: View ? Draw with: a greyed note; why MDM no longer draws with OpenGL: it couldn't start on this computer
                     _ => off("OpenGL didn't start here"),
                 });
                 notes.extend(again(renderer::gl_again()));
@@ -16530,7 +16536,7 @@ impl App {
         Sub("Draw with", true, items)
     }
 
-    /// View → Draw with's lines about Mesa's software renderer (#476, Windows), where Windows'
+    /// View ? Draw with's lines about Mesa's software renderer (#476, Windows), where Windows'
     /// software renderer (WARP) draws: its offer while it isn't downloaded, else whether it draws
     /// from the next start or didn't start here.
     #[cfg(gpu)]
@@ -16542,7 +16548,7 @@ impl App {
             let off = |label| I(label, Cmd::None, false, false);
             let mut items = vec![Sep];
             if renderer::mesa_dll().is_none() {
-                // i18n: View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+                // i18n: View ? Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
                 items.push(I(
                     "Download Mesa's software renderer (llvmpipe)...",
                     Cmd::SoftwareRenderer,
@@ -16550,10 +16556,10 @@ impl App {
                     false,
                 ));
             } else if renderer::llvmpipe_failed().is_some() {
-                // i18n: View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+                // i18n: View ? Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
                 items.push(off("Software (llvmpipe) didn't start here: WARP draws"));
             } else {
-                // i18n: View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+                // i18n: View ? Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
                 items.push(off("Software (llvmpipe) draws from the next start"));
             }
             items
@@ -16562,7 +16568,7 @@ impl App {
         Vec::new()
     }
 
-    /// View → Draw with's note under a way that failed here: since when it is passed over, and
+    /// View ? Draw with's note under a way that failed here: since when it is passed over, and
     /// when MDM tries it again (#1205; renderer.rs `verdict`). Dates as the interface writes them.
     #[cfg(gpu)]
     fn again_text(a: crate::renderer::Again) -> String {
@@ -16577,24 +16583,24 @@ impl App {
                 .unwrap_or_default()
         };
         let template = match (a.next_start, a.at, a.on_update) {
-            // i18n: View → Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; MDM tries that graphics system again when it next starts
+            // i18n: View ? Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; MDM tries that graphics system again when it next starts
             (true, ..) => t("Since {date}: MDM tries it again at its next start"),
             (false, Some(_), true) => {
-                // i18n: View → Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; {retry}: the day MDM tries it again, unless the graphics driver is updated before
+                // i18n: View ? Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; {retry}: the day MDM tries it again, unless the graphics driver is updated before
                 t("Since {date}: MDM tries it again on {retry}, or after a driver update")
             }
-            // i18n: View → Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; {retry}: the day MDM tries it again
+            // i18n: View ? Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; {retry}: the day MDM tries it again
             (false, Some(_), false) => t("Since {date}: MDM tries it again on {retry}"),
-            // i18n: View → Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; MDM tries it again once the graphics driver is updated
+            // i18n: View ? Draw with: a greyed note under why a graphics system ("it": Direct3D, Vulkan, Metal or OpenGL) doesn't draw MDM; {date}: the day that was found; MDM tries it again once the graphics driver is updated
             (false, None, true) => t("Since {date}: MDM tries it again after a driver update"),
-            // i18n: View → Draw with: a greyed note under why a graphics system doesn't draw MDM; {date}: the day that was found
+            // i18n: View ? Draw with: a greyed note under why a graphics system doesn't draw MDM; {date}: the day that was found
             (false, None, false) => t("Since {date}"),
         };
         let retry = a.at.map(date).unwrap_or_default();
         fmt(template, &[("date", &date(a.since)), ("retry", &retry)])
     }
 
-    /// View → Window system (Linux, a Wayland session that runs XWayland too, #624): MDM's own
+    /// View ? Window system (Linux, a Wayland session that runs XWayland too, #624): MDM's own
     /// choice at each start, X11 through XWayland, or Wayland's own windows; saved, so every
     /// way MDM starts (its menu entry, the browser's helper, the session's autostart) uses it
     /// from the next start. A greyed line says which one draws now, and when the choice waits
@@ -16607,16 +16613,16 @@ impl App {
         let pick = self.settings.window_system;
         let ws = crate::unix::window_system();
         let mut items = vec![
-            // i18n: View → Window system: MDM chooses the window system itself at each start
+            // i18n: View ? Window system: MDM chooses the window system itself at each start
             Radio("&Automatic", Cmd::WindowSystem(None), true, pick.is_none()),
-            // i18n: View → Window system: X11's windows, through XWayland in a Wayland session (names of Linux display systems, usually kept as is)
+            // i18n: View ? Window system: X11's windows, through XWayland in a Wayland session (names of Linux display systems, usually kept as is)
             Radio(
                 "&X11 (XWayland)",
                 Cmd::WindowSystem(Some(P::X11)),
                 true,
                 pick == Some(P::X11),
             ),
-            // i18n: View → Window system: Wayland's own windows (the name of a Linux display system, usually kept as is)
+            // i18n: View ? Window system: Wayland's own windows (the name of a Linux display system, usually kept as is)
             Radio(
                 "&Wayland",
                 Cmd::WindowSystem(Some(P::Wayland)),
@@ -16625,15 +16631,15 @@ impl App {
             ),
             Sep,
             if ws.wayland {
-                // i18n: View → Window system: a greyed note; MDM's windows are Wayland's now
+                // i18n: View ? Window system: a greyed note; MDM's windows are Wayland's now
                 off("In use: Wayland")
             } else {
-                // i18n: View → Window system: a greyed note; MDM's windows are X11's (through XWayland) now
+                // i18n: View ? Window system: a greyed note; MDM's windows are X11's (through XWayland) now
                 off("In use: X11 (XWayland)")
             },
         ];
         if pick.is_some_and(|p| (p == P::Wayland) != ws.wayland) {
-            // i18n: View → Draw with: a greyed note under the choices; the choice takes effect when MDM is started again
+            // i18n: View ? Draw with: a greyed note under the choices; the choice takes effect when MDM is started again
             items.push(off("Applies the next time MDM starts"));
         }
         // i18n: View menu: submenu choosing the window system MDM's windows use on Linux (X11 through XWayland, or Wayland)
@@ -16673,7 +16679,7 @@ impl App {
     /// space (`None`: nothing selected, almost everything greyed).
     /// The list's right-click menu. With several downloads selected it acts on all of them
     /// (Resume, Stop, Remove, queues); commands for one download need one.
-    /// View → Arrange files, also on the list's blank space.
+    /// View ? Arrange files, also on the list's blank space.
     fn arrange_menu(&self) -> MenuEntry<Cmd> {
         use MenuEntry::{Item as I, Sub};
         let off = |label| I(label, Cmd::None, false, false);
@@ -16954,7 +16960,7 @@ impl App {
             Sep,
             // i18n: right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
             Sub("Send to", any, self.send_to_entries()),
-            // i18n: right-click menu: save this stopped download's data so far to one file, to go on with it on another computer (Tasks → Import → Unfinished download... there)
+            // i18n: right-click menu: save this stopped download's data so far to one file, to go on with it on another computer (Tasks ? Import ? Unfinished download... there)
             I(
                 "Export unfinished download...",
                 Cmd::ExportUnfinished,
@@ -17020,32 +17026,32 @@ impl App {
                     "Torrent",
                     true,
                     vec![
-                        // i18n: right-click → Torrent submenu: open the selected torrent's file list
+                        // i18n: right-click ? Torrent submenu: open the selected torrent's file list
                         I("Files...", Cmd::TorrentFiles, true, false),
-                        // i18n: right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
+                        // i18n: right-click ? Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
                         I("Details...", Cmd::TorrentWindow, true, false),
                         Sep,
-                        // i18n: right-click → Torrent: read every piece of the torrent's files again and check it
+                        // i18n: right-click ? Torrent: read every piece of the torrent's files again and check it
                         I(
                             "Recheck files",
                             Cmd::TorrentRecheck,
                             !busy && i.status != Status::Queued,
                             false,
                         ),
-                        // i18n: right-click → Torrent: ask the torrent's trackers for peers again now
+                        // i18n: right-click ? Torrent: ask the torrent's trackers for peers again now
                         I("Reannounce", Cmd::TorrentReannounce, !busy && going, false),
                         I("Add trackers...", Cmd::TorrentAddTrackers, !busy, false),
-                        // i18n: right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
+                        // i18n: right-click ? Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
                         I("Share limits...", Cmd::TorrentShareLimits, true, false),
                         Sep,
-                        // i18n: right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
+                        // i18n: right-click ? Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
                         I(
                             "Download in order",
                             Cmd::TorrentInOrder,
                             true,
                             spec.in_order,
                         ),
-                        // i18n: right-click → Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
+                        // i18n: right-click ? Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
                         I(
                             "First and last pieces first",
                             Cmd::TorrentEndsFirst,
@@ -17054,7 +17060,7 @@ impl App {
                         ),
                         Sep,
                         I("Copy magnet link", Cmd::TorrentCopyMagnet, true, false),
-                        // i18n: right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
+                        // i18n: right-click ? Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
                         I(
                             "Save .torrent file as...",
                             Cmd::TorrentSaveFile,
@@ -18237,7 +18243,7 @@ impl App {
         // Ctrl+F finds, F3 finds the next match (Downloads menu); Ctrl+N adds a download and
         // Ctrl+B the links in the clipboard (#709), neither in IDM. Not Ctrl+Shift+V for that: the
         // windowing library answers the paste keys by reading the clipboard on the window's
-        // thread (#418). The full list: Help → Keyboard shortcuts (`help.rs`).
+        // thread (#418). The full list: Help ? Keyboard shortcuts (`help.rs`).
         if chosen.is_none() && self.popup.is_none() && self.open_menu.is_none() {
             let (find, next, add, clip) = ctx.input_mut(|i| {
                 (
@@ -18363,7 +18369,7 @@ impl App {
         self.file_infos.push(fi);
     }
 
-    /// Options → Downloads → "If a duplicate download link is added", for a new download that
+    /// Options ? Downloads ? "If a duplicate download link is added", for a new download that
     /// the first row `same` finds already is: what becomes of it ([`duplicate_step`]). The one
     /// already there is replaced (its files and row go), opened or resumed here; asking is the
     /// caller's ([`Self::ask_duplicate`]). One only `likely` the same (a video, [`SameVideo`]) is
@@ -18497,7 +18503,7 @@ impl App {
         }
     }
 
-    /// Options → Downloads → "If a duplicate download link is added": true when adding `url`
+    /// Options ? Downloads ? "If a duplicate download link is added": true when adding `url`
     /// goes on now. 0 asks (`pending` waits), 1 adds it with a numbered name, 2 replaces the
     /// download already there, 3 opens that one (finished) or resumes it.
     fn duplicate_gate(
@@ -18765,7 +18771,7 @@ impl App {
         }
     }
 
-    /// Mini mode (#2689) shown or closed (View → Mini mode, the tray icon's menu, its own ×).
+    /// Mini mode (#2689) shown or closed (View ? Mini mode, the tray icon's menu, its own ×).
     fn set_mini_mode(&mut self, on: bool, ctx: &egui::Context) {
         if self.settings.mini_mode != on {
             self.settings.mini_mode = on;
@@ -18879,7 +18885,7 @@ impl App {
         self.mini.as_mut()
     }
 
-    /// Tasks → Show drop target: the box while it's on; what is dropped on it is added as if
+    /// Tasks ? Show drop target: the box while it's on; what is dropped on it is added as if
     /// given on the command line (an address, a magnet link, a .torrent file).
     fn drop_target(&mut self, ctx: &egui::Context) {
         // A phone has no desktop to float it over (phone.rs; nor is it offered there).
@@ -18923,7 +18929,7 @@ impl App {
         self.open_popup(Popup::DropTarget, screen - origin.to_vec2());
     }
 
-    /// Tasks → Export: every download's address, as an IDM export file or plain text.
+    /// Tasks ? Export: every download's address, as an IDM export file or plain text.
     fn export(&mut self, ef2: bool) {
         let (ext, name) = if ef2 {
             ("ef2", "downloads.ef2")
@@ -18944,7 +18950,7 @@ impl App {
         });
     }
 
-    /// Tasks → Export, the file chosen: the addresses written to it.
+    /// Tasks ? Export, the file chosen: the addresses written to it.
     fn export_to(&mut self, path: &std::path::Path, ef2: bool) {
         let text = if ef2 {
             crate::transfer::export_ef2(&self.items)
@@ -18962,7 +18968,7 @@ impl App {
         }
     }
 
-    /// Tasks → Export → To clipboard: every download's address, one per line, copied to the
+    /// Tasks ? Export ? To clipboard: every download's address, one per line, copied to the
     /// clipboard.
     fn export_to_clipboard(&self, ctx: &egui::Context) {
         if self.items.is_empty() {
@@ -18973,10 +18979,10 @@ impl App {
         crate::copy_text(ctx, text);
     }
 
-    /// Tasks → Export → Download list backup... (#2723): the system's Save dialog; the list is
+    /// Tasks ? Export ? Download list backup... (#2723): the system's Save dialog; the list is
     /// written once it is answered (`poll_picks`).
     fn export_list(&mut self) {
-        // i18n: title of the Save dialog of Tasks → Export → Download list backup...
+        // i18n: title of the Save dialog of Tasks ? Export ? Download list backup...
         let title = crate::i18n::t("Export download list").to_owned();
         winui::start_pick(&self.ui_ctx, crate::listbackup::PICK_EXPORT, move || {
             crate::winui::file_dialog(&title)
@@ -18986,7 +18992,7 @@ impl App {
         });
     }
 
-    /// Tasks → Import → Download list backup... (#2723): the system's Open dialog; the file is
+    /// Tasks ? Import ? Download list backup... (#2723): the system's Open dialog; the file is
     /// read once it is answered, then shown in Import download list.
     fn import_list(&mut self) {
         let title = crate::i18n::t("Import download list").to_owned();
@@ -19110,7 +19116,7 @@ impl App {
         self.dirty = true;
     }
 
-    /// Right-click → Export unfinished download... (#2698): its window, which asks whether its
+    /// Right-click ? Export unfinished download... (#2698): its window, which asks whether its
     /// request headers and cookies go too before the Save dialog.
     fn export_unfinished(&mut self, id: u64) {
         let Some(item) = self.items.iter().find(|i| i.id == id) else {
@@ -19146,7 +19152,7 @@ impl App {
         });
     }
 
-    /// Tasks → Import → Unfinished download... (#2698): the system's Open dialog; the package is
+    /// Tasks ? Import ? Unfinished download... (#2698): the system's Open dialog; the package is
     /// read once it is answered, then shown in Import unfinished download.
     fn import_unfinished(&mut self) {
         let title = crate::i18n::t("Import unfinished download").to_owned();
@@ -19407,7 +19413,7 @@ impl App {
         self.screen_work = Some(area);
     }
 
-    /// View → Interface size (#262): its keys in the main window (the dialogs take them too), and
+    /// View ? Interface size (#262): its keys in the main window (the dialogs take them too), and
     /// a new size, from the menu or the keys in any window, saved; the windows that don't follow
     /// it by themselves are made to: the main window's minimum size, the drop target (kept where
     /// it is on the screen). The main window is brought inside the screen once after the start
@@ -19654,7 +19660,7 @@ impl App {
         }
     }
 
-    /// Tasks → Import: read a file and show the addresses found, to check before adding.
+    /// Tasks ? Import: read a file and show the addresses found, to check before adding.
     fn import(&mut self, ef2: bool) {
         let title = crate::i18n::t("Import").to_owned();
         // i18n: the kind of file the Import dialog lists (text files with addresses)
@@ -19839,7 +19845,7 @@ impl App {
         }
     }
 
-    /// Right-click → Torrent → Save .torrent file as... (#2738): the system's Save dialog, named
+    /// Right-click ? Torrent ? Save .torrent file as... (#2738): the system's Save dialog, named
     /// after the torrent, in the Downloads folder; the copy is written when it is answered
     /// (`poll_picks`).
     fn save_torrent_file(&mut self, name: String, hash: String) {
@@ -19857,8 +19863,8 @@ impl App {
         });
     }
 
-    /// View → Theme → Add a theme file, answered: the file copied into the themes folder and
-    /// picked, as clicking it in View → Theme does; a file that isn't a theme says why.
+    /// View ? Theme ? Add a theme file, answered: the file copied into the themes folder and
+    /// picked, as clicking it in View ? Theme does; a file that isn't a theme says why.
     fn add_theme_file(&mut self, path: &std::path::Path, ctx: &egui::Context) {
         match crate::themefile::add(path) {
             Ok(id) => {
@@ -19869,7 +19875,7 @@ impl App {
             Err(e) => {
                 tracing::warn!("add a theme file: {e}");
                 self.notice = Some((
-                    // i18n: title of the message when View → Theme → Add a theme file fails
+                    // i18n: title of the message when View ? Theme ? Add a theme file fails
                     crate::i18n::mark("Add a theme file"),
                     crate::i18n::fmt(
                         // i18n: {error} is why, in English (a file that isn't a theme or a colour scheme, a colour missing)
@@ -19881,7 +19887,7 @@ impl App {
         }
     }
 
-    /// View → Font (#1489): draw the interface's text in the font file at `path`, or in the
+    /// View ? Font (#1489): draw the interface's text in the font file at `path`, or in the
     /// computer's own when `None`. A file is read beside the window's thread (`theme::set_ui_font`)
     /// and saved once it is in use; one egui can't read is refused with a message, and the font
     /// in use stays (`tick` polls `theme::poll_ui_font`). `again` says whether a file that is
@@ -19995,7 +20001,7 @@ impl App {
     fn show_import(&mut self, found: Vec<crate::transfer::Imported>, source: String) {
         let known: std::collections::HashSet<String> =
             self.items.iter().map(|i| i.url.to_string()).collect();
-        // The Queue row (#2678) while Options → Downloads shows the queue selection panel for
+        // The Queue row (#2678) while Options ? Downloads shows the queue selection panel for
         // batch dialogs; the queue chosen last time at first.
         let queues = self
             .settings
@@ -20034,7 +20040,7 @@ impl App {
         )
     }
 
-    /// Tasks → Add batch download, or a copied numbered address (`pattern`, #709): Link
+    /// Tasks ? Add batch download, or a copied numbered address (`pattern`, #709): Link
     /// grabber on its Batch download tab (#2676), the pattern in it when one came (else the
     /// tab as it was left while the window is open).
     fn open_batch_tab(&mut self, pattern: Option<crate::clipbatch::Pattern>, ctx: &egui::Context) {
@@ -20306,14 +20312,14 @@ impl App {
             if start { ", started" } else { "" }
         );
         self.dirty = true;
-        // Start runs the queue chosen (its files at once, as Options → Queue sets); what was
+        // Start runs the queue chosen (its files at once, as Options ? Queue sets); what was
         // paused by hand in it stays paused.
         if start && !added.is_empty() {
             self.run_queue_for(q, &added);
         }
     }
 
-    /// Link grabber's look-ups (Options → Archives → "Check links"): the next links, each
+    /// Link grabber's look-ups (Options ? Archives ? "Check links"): the next links, each
     /// with its own request (the page's referer and cookies), on the runtime. Then the web pages
     /// given on their own that the look-ups found, each read for its links (#705), which join.
     fn grabber_checks(&mut self, ctx: &egui::Context) {
@@ -20365,7 +20371,7 @@ impl App {
     /// the runtime: the page's links come back with the page as their referer (the package is
     /// named after it), the agent and private mark the page had. Not the page's cookies, which
     /// are its own site's. A folder (an FTP folder, a web server's listing, #1774) comes back as
-    /// its files and its subfolders' (Options → Archives: how deep, which types), each with the
+    /// its files and its subfolders' (Options ? Archives: how deep, which types), each with the
     /// folders it goes in and its own folder's page as its referer; one listed only in part
     /// says so on the window's Source line.
     fn grabber_reads(&mut self, ctx: &egui::Context) {
@@ -20762,7 +20768,7 @@ impl App {
                 };
                 tracing::info!("first start's setup: {need:?}");
                 // On the phone, the desktop's setup window doesn't fit (a small list, Back and
-                // Finish, "View → Language"): the first start opens the phone's own language
+                // Finish, "View ? Language"): the first start opens the phone's own language
                 // page instead (System default first, searchable), and that is the setup.
                 if phone::active(ctx) {
                     // The first start's Welcome: what MDM does, and its language (the phone's own
@@ -20804,7 +20810,7 @@ impl App {
             return;
         };
         let out = setup.show(ctx, &self.rt);
-        // A language picked: every window in it at once, as View → Language does. Keeping the
+        // A language picked: every window in it at once, as View ? Language does. Keeping the
         // system's own language (preselected) follows the system from then on.
         if let Some(code) = setup.take_language() {
             let code = code.filter(|c| *c != crate::i18n::system_code());
@@ -20826,7 +20832,7 @@ impl App {
     /// Mesa's software renderer (#476, softgl.rs): offered once, at a start drawn with Windows'
     /// WARP for want of a graphics card's driver, once MDM's signed list said its size (read in
     /// the background, only while the automatic update check is on); and its window, from View
-    /// → Draw with too. After the first start's questions, and never on a server.
+    /// ? Draw with too. After the first start's questions, and never on a server.
     #[cfg(windows)]
     fn software_renderer_offer(&mut self, ctx: &egui::Context) {
         if !self.soft_gl_weighed
@@ -22067,7 +22073,7 @@ impl App {
             self.dirty = true;
         }
         if let Some(w) = &mut self.stats_window {
-            // Its Turn on: Options → General → Keep download statistics, saved.
+            // Its Turn on: Options ? General ? Keep download statistics, saved.
             let was_on = self.settings.stats_record;
             let open = matches!(
                 w.show(ctx, &self.rt, &mut self.settings.stats_record),
@@ -22427,7 +22433,7 @@ impl App {
                         if let Some(l) = item.live.as_ref() {
                             l.dl.set_connections(n);
                         }
-                        // Its own number from now on (Properties → Connection... shows it): a
+                        // Its own number from now on (Properties ? Connection... shows it): a
                         // stop and a resume go on with it.
                         if item.own.connections != Some(n) {
                             item.own.connections = Some(n);
@@ -22820,7 +22826,7 @@ impl App {
         if handled {
             ctx.request_ui_pass(egui::ViewportId::ROOT);
         }
-        // View → Font (#1489): the chosen file read beside the window's thread. Once it is in
+        // View ? Font (#1489): the chosen file read beside the window's thread. Once it is in
         // use the choice is saved and the fonts are loaded again; a file egui can't read says
         // why, and the font in use stays.
         match crate::theme::poll_ui_font() {
@@ -22831,9 +22837,9 @@ impl App {
             }
             Some(crate::theme::UiFontLoad::Failed) => {
                 self.notice = Some((
-                    // i18n: title of the message when the font picked in View → Font can't be used
+                    // i18n: title of the message when the font picked in View ? Font can't be used
                     crate::i18n::mark("Choose a font file"),
-                    // i18n: the message when a file picked in View → Font isn't a TrueType or OpenType font MDM can read
+                    // i18n: the message when a file picked in View ? Font isn't a TrueType or OpenType font MDM can read
                     crate::i18n::t("This file can't be used as a font.").to_owned(),
                 ));
             }
@@ -23006,11 +23012,11 @@ impl App {
         self.mini_mode(&ctx);
         self.main_drops(&ctx);
         self.remember_layout(&ctx);
-        // Light or dark: IDM follows Windows' app mode (checked every 2 s) unless View → Dark
+        // Light or dark: IDM follows Windows' app mode (checked every 2 s) unless View ? Dark
         // Mode support is off. Switches live (IDM asks to restart). On Linux the desktop's own
         // change wakes a frame, and the check runs in it rather than at its next 2 s (#156).
         crate::crash::step(crate::crash::Step::Theme);
-        // A theme file picked in View → Theme, read beside the window's thread (#1292).
+        // A theme file picked in View ? Theme, read beside the window's thread (#1292).
         if crate::theme::poll_pick() {
             crate::theme::apply_theme(&ctx);
             crate::theme::apply_mode(&ctx);
@@ -23027,7 +23033,7 @@ impl App {
         {
             self.theme_checked = Some(Instant::now());
             // A theme file added, removed or renamed, pywal's colours written or taken away:
-            // View → Theme lists it. Nothing here reads the registry or the disk: `lookwatch`'s
+            // View ? Theme lists it. Nothing here reads the registry or the disk: `lookwatch`'s
             // threads do, and this takes what they found last (#719).
             let files = crate::lookwatch::theme_files(&ctx);
             if let Some((seen, found)) = &files
@@ -23173,7 +23179,7 @@ impl App {
 impl Drop for App {
     /// Exit, a closed window that quits, a headless run's end: [`App::finish`].
     fn drop(&mut self) {
-        // macOS ends the program right after this when it quits MDM itself (Cmd+Q, MDM → Quit,
+        // macOS ends the program right after this when it quits MDM itself (Cmd+Q, MDM ? Quit,
         // the Dock's Quit, logging out): eframe drops the app on the way, and `main` never
         // gets its turn to say the exit was clean (#1125).
         #[cfg(target_os = "macos")]
@@ -26234,7 +26240,7 @@ mod mark_hook_tests {
         }
     }
 
-    /// #2678: with Options → Downloads' queue selection panel for batch dialogs off, Link
+    /// #2678: with Options ? Downloads' queue selection panel for batch dialogs off, Link
     /// grabber has no Queue row, and a queue no longer there falls back to the main one.
     #[test]
     fn no_queue_row_without_the_queue_panel() {
@@ -26250,7 +26256,7 @@ mod mark_hook_tests {
         assert_eq!(g.queue, 0);
     }
 
-    /// #2676: Tasks → Add batch download and a copied numbered address open Link grabber's
+    /// #2676: Tasks ? Add batch download and a copied numbered address open Link grabber's
     /// Batch download tab (not a window of their own); Add to list puts its addresses in the
     /// list as one package with the tab's login and folder; Add to queue adds them, as its OK
     /// did, into the queue chosen.
@@ -29901,7 +29907,7 @@ mod fresh_address_tests {
         assert_eq!(get(&app, 1).url, old);
     }
 
-    /// A private row saved with Options → "Keep private-window downloads" and read back after a
+    /// A private row saved with Options ? "Keep private-window downloads" and read back after a
     /// restart (no longer private in memory, but marked) stays apart from a normal window's
     /// download, and a failed run of it doesn't make it wait by itself.
     #[test]
@@ -30381,7 +30387,7 @@ mod delete_tests {
         );
     }
 
-    /// #2661: Options → General → "Delete files for good": no file goes to the bin, even on a
+    /// #2661: Options ? General ? "Delete files for good": no file goes to the bin, even on a
     /// drive that has one, the question says so (none promised to the bin, all for good, by the
     /// user's choice), and the files are deleted, the bin never asked.
     #[test]
@@ -32097,7 +32103,7 @@ mod duration_column_tests {
     }
 }
 
-/// #1958: Torrent settings → "Save .torrent links as a normal download" saves http/https `.torrent`
+/// #1958: Torrent settings ? "Save .torrent links as a normal download" saves http/https `.torrent`
 /// links as regular downloads while leaving magnet links and local `.torrent` files in Add torrent.
 #[cfg(test)]
 mod torrent_save_file_tests {
@@ -32640,7 +32646,7 @@ mod when_done_wait_tests {
         [local, central, end].concat()
     }
 
-    /// A download's finishing steps hold it: its archive's extraction (Options → Archives'
+    /// A download's finishing steps hold it: its archive's extraction (Options ? Archives'
     /// "Extract when done") is part of it being done.
     #[test]
     fn an_extraction_after_the_download_holds_it() {
@@ -32669,7 +32675,7 @@ mod when_done_wait_tests {
             step(&mut app, Instant::now()),
             WhenDoneStep::Counting(_)
         ));
-        // Beside the archive, or in a folder of its own (Options → Archives says which).
+        // Beside the archive, or in a folder of its own (Options ? Archives says which).
         let out = [
             dir.path().join("setup.exe"),
             dir.path().join("tools").join("setup.exe"),
