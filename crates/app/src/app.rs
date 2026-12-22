@@ -1,4 +1,4 @@
-﻿﻿//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
+﻿//! The main window (notes/ui-spec/main-window.md): menu bar, toolbar, Categories tree and the
 //! download list at IDM 6.42's measured positions, plus the download actions behind them.
 
 use std::collections::{HashMap, HashSet};
