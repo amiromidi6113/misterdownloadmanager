@@ -628,7 +628,8 @@ impl Native {
                     if last.is_some_and(|t| t.elapsed() < double_click()) {
                         return;
                     }
-                    TrayCmd::Click(click_at(position.x, position.y))
+                    TrayCmd::Show
+
                 }
                 TrayIconEvent::DoubleClick {
                     button: MouseButton::Left,
