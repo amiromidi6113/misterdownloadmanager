@@ -6469,15 +6469,7 @@ impl OptionsDialog {
                             let _ = std::fs::write(&q_path, q_values[i]);
                         }
 
-                         ui,
-                         r(o, 165.0, 65.0, 201.0, 21.0),
-                         &q_choices,
-                         q_at,
-                         on,
-                         "opt-panel-quality",
-                     ) {
-                         self.s.video_default_quality = q_values[i].to_owned();
-                     }
+                     
 
                         winui::text_in_window(
                             ui,
