@@ -256,7 +256,7 @@ jobs:
 
       - name: Apply IDM Icons
         shell: pwsh
-        run: pip install pillow && python -c "from PIL import Image; img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA'); img.putdata([(255,255,255,0) if r>235 and g>235 and b>235 else (r,g,b,a) for (r,g,b,a) in img.getdata()]); [img.resize((s,s), Image.Resampling.LANCZOS).save(f'crates/app/assets/icons/app/mdm-{s}.png') for s in [16,20,24,32,48,64,128,256]]; img.save('crates/app/assets/icons/app/mdm.ico', format='ICO', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+        run: pip install pillow && python -c "import base64; exec(base64.b64decode('ZnJvbSBQSUwgaW1wb3J0IEltYWdlCmltZyA9IEltYWdlLm9wZW4oJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9pZG1fbG9nby5wbmcnKS5jb252ZXJ0KCdSR0JBJykKaW1nLnB1dGRhdGEoWygyNTUsMjU1LDI1NSwwKSBpZiByPjIzNSBhbmQgZz4yMzUgYW5kIGI+MjM1IGVsc2UgKHIsZyxiLGEpIGZvciAocixnLGIsYSkgIGluIGltZy5nZXRkYXRhKCldKQpmb3IgcyBpbiBbMTYsMjAsMjQsMzIsNDgsNjQsMTI4LDI1Nl06CiAgICBpbWcucmVzaXplKChzLCBzKSwgSW1hZ2UuUmVzYW1wbGluZy5MQU5DWk9TKS5zYXZlKGYnY3JhdGVzL2FwcC9hc3NldHMvaWNvbnMvYXBwL21kbS17c30ucG5nJykKaW1nLnNhdmUoJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9tZG0uaWNvJywgZm9ybWF0PSdJQ08nLCBzaXplcz1bKDE2LDE2KSwoMjQsMjQpLCgzMiwzMiksKDQ4LDQ4KSwoNjQsNjQpLCgxMjgsMTI4KSwoMjU2LDI1NildKQo='))"
 
  
 
@@ -728,7 +728,7 @@ jobs:
 
       - name: Apply Extension IDM Icons
         shell: pwsh
-        run: pip install pillow && python -c "from PIL import Image; img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA'); img.putdata([(255,255,255,0) if r>235 and g>235 and b>235 else (r,g,b,a) for (r,g,b,a) in img.getdata()]); [img.resize((s,s), Image.Resampling.LANCZOS).save(f'extension/icons/icon-{s}.png') for s in [16,32,48,128]]"
+        run: pip install pillow && python -c "import base64; exec(base64.b64decode('ZnJvbSBQSUwgaW1wb3J0IEltYWdlCmltZyA9IEltYWdlLm9wZW4oJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9pZG1fbG9nby5wbmcnKS5jb252ZXJ0KCdSR0JBJykKaW1nLnB1dGRhdGEoWygyNTUsMjU1LDI1NSwwKSBpZiByPjIzNSBhbmQgZz4yMzUgYW5kIGI+MjM1IGVsc2UgKHIsZyxiLGEpIGZvciAocixnLGIsYSkgIGluIGltZy5nZXRkYXRhKCldKQpmb3IgcyBpbiBbMTYsMzIsNDgsMTI4XToKICAgIGltZy5yZXNpemUoKHMs cyksIEltYWdlLlJlc2FtcGxpbmcuTEFOQ1pPUykuc2F2ZShmJ2V4dGVuc2lvbi9pY29ucy9pY29uLXtzfS5wbmcnKQo='))"
 
 
         
