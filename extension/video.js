@@ -1110,12 +1110,10 @@
   // LEAVE_MS after it left the video (on its way to a button outside the player too); gone
   // FAINT_MS after that. `sinceMove`, `sinceOver`: ms since the pointer last moved, and was over
   // the video.
-  function fadeState(held, over, sinceMove, sinceOver, idleMs, leaveMs, faintMs) {
-    if (held) return "full";
-    const since = over ? sinceMove - idleMs : sinceOver - leaveMs;
-    if (since < 0) return "full";
-    return since < faintMs ? "faint" : "gone";
+    function fadeState() {
+    return "full";
   }
+
 
   // Where the open menu goes (a plain function, run as it is by tools/extension/test.mjs): `top`
   // is the button's top in the window (`viewH` high), `h` the menu's height now, `listH` its list
@@ -1260,16 +1258,18 @@
   // only where neither fits or both are taken (full screen, a player filling the window, a
   // thumbnail between rows of links). See spot.
   const rtl = (ext.i18n.getMessage("@@bidi_dir") || "ltr") === "rtl";
-  const HOME = { x: rtl ? 0 : 1, y: 0, out: true, side: "top" };
-  const UNDER = { x: rtl ? 0 : 1, y: 1, out: true, side: "bottom" };
-  const INSIDE = { x: rtl ? 0 : 1, y: 0 };
+    const HOME = { x: 1, y: 0, out: false };
+  const UNDER = { x: 1, y: 0, out: false };
+  const INSIDE = { x: 1, y: 0, out: false };
+
   // Hidden while the page is fullscreen, when chosen in the popup or menu (#670, #1923).
-  let hideFullscreen = false;
+  let hideFullscreen = true;
+
   // Shown over YouTube's miniplayer only when chosen in the popup (#2652): off by default, it
   // covered much of an already small picture.
   let showMiniplayer = false;
   try {
-    ext.storage.local.get({ hideVideoFullscreen: false, videoMiniplayer: false }).then((v) => {
+    ext.storage.local.get({ hideVideoFullscreen: true, videoMiniplayer: false }).then((v) => {
       hideFullscreen = Boolean(v.hideVideoFullscreen);
       showMiniplayer = Boolean(v.videoMiniplayer);
       syncFullscreenItem();
@@ -1618,16 +1618,17 @@ button:focus-visible { outline: none; }
   <div class="note" role="status" hidden></div>
   <div class="rows" role="group"></div>
   <div class="hr"></div>
-  <button role="menuitem" data-act="window"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="part"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3.5 2.5v11M12.5 2.5v11M3.5 8h9M6 6l-2.5 2L6 10M10 6l2.5 2L10 10"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="subs" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M4.5 8h3M9 8h2.5M4.5 10.5h7"/></svg></span><span></span></button>
-  <div class="hr"></div>
-  <button role="menuitem" data-act="home" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M9 5.5h1.5v1.5"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="hide"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span></span><span class="k">Esc</span></button>
-  <button role="menuitemcheckbox" aria-checked="false" data-act="fullscreen"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></span><span></span><span class="k"></span></button>
-  <button role="menuitem" data-act="never"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="settings"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span><span></span></button>
-</div>`;
+       <button role="menuitem" hidden data-act="window"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span>${esc(t("video_menu_window"))}</button>
+      <button role="menuitem" data-act="part"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3.5 2.5v11M12.5 2.5v11M3.5 8h9"/></svg></span>${esc(t("video_menu_part"))}</button>
+      <button role="menuitem" data-act="subs" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M4.5 9.5h3M9 9.5h2.5M4.5 7h5"/></svg></span>${esc(t("video_menu_subs"))}</button>
+      <div class="hr" hidden></div>
+      <button role="menuitem" data-act="home" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M9.5 4.5h2v2"/></svg></span>${esc(t("video_menu_home"))}</button>
+      <button role="menuitem" hidden data-act="hide"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M5.5 8h5"/></svg></span>${esc(t("video_menu_hide"))}</button>
+      <button role="menuitemcheckbox" hidden aria-checked="false" data-act="fullscreen"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></span>${esc(t("video_menu_fullscreen"))}</button>
+      <button role="menuitem" hidden data-act="never"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 4.2l7.6 7.6"/></svg></span><span></span></button>
+      <button role="menuitem" hidden data-act="settings"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9L11 5M5 11l-1.1 1.1"/></svg></span>${esc(t("video_menu_settings"))}</button>
+    </div>`;
+
   const $ = (sel) => shadow.querySelector(sel);
   const pill = $(".pill");
   const grip = $(".grip");
@@ -2510,27 +2511,10 @@ button:focus-visible { outline: none; }
   // kept the button jumping from under the pointer. Mirrored for right to left.
   const CORNERS = rtl ? [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] : [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }];
   const ORDER = [HOME, UNDER, INSIDE, ...CORNERS];
-  function spot(r, w, h) {
-    if (chosen) return place;
-    // Still while its menu is open: the player's own controls come and go as the pointer moves
-    // over the video, and the menu's rows would move away from under it.
-    if (menuOpen && auto.v === video && auto.at) return auto.at;
-    const now = Date.now();
-    const same = auto.v === video;
-    if (same && now - auto.t < AUTO_MS) return auto.at;
-    const from = same ? Math.max(0, ORDER.indexOf(auto.at)) : 0;
-    let at = same ? auto.at : INSIDE;
-    for (const c of ORDER.slice(from)) {
-      const p = spotAt(r, w, h, c, INSET, GAP, view());
-      if (c.out && !p.out) continue;
-      const b = { left: p.left, top: p.top, right: p.left + w, bottom: p.top + h };
-      if (onControl(b, video, r) || (c.out && takenOutside(b))) continue;
-      at = c;
-      break;
-    }
-    auto = { v: video, at, t: now };
-    return at;
+    function spot(r, w, h) {
+    return chosen ? place : HOME;
   }
+
 
   // The window's size: where a spot outside the player must fit.
   const view = () => ({ width: innerWidth, height: innerHeight });
@@ -4035,4 +4019,19 @@ button:focus-visible { outline: none; }
         })
       : { disconnect() {} };
   rewritten.observe?.(document, { childList: true });
+    // نمایش خودکار دکمه روی تامنیل ویدیو بدون نیاز به زدن Play یا حرکت موس
+  let autoScanUrl = "";
+  setInterval(() => {
+    if (dragging || never || menuOpen || (allowed === false && answered())) return;
+    if (location.href !== autoScanUrl) {
+      autoScanUrl = location.href;
+      video = null;
+    }
+    if (video && video.isConnected && eligible(video)) return;
+    const v = pageVideo();
+    if (!v || isFeed(v)) return;
+    if (!answered()) return void ask().then(() => allowed && show(v));
+    if (allowed) show(v);
+  }, 1200);
+
 })();
