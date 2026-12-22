@@ -2247,8 +2247,7 @@ impl VideoDialog {
                     && !self.name.trim().is_empty()
             }
         };
-        let buttons_y = if compact { 172.0 } else { self.buttons_y() };
-
+        let buttons_y = 172.0;
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
         let name_problem = self.name_problem();
