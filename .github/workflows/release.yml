@@ -739,20 +739,20 @@ jobs:
           node-version: 22
 
         - name: Apply Extension IDM Icons
-    shell: pwsh
-    run: |
-      pip install pillow
-      @'
-      from PIL import Image
-      img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA')
-      datas = img.getdata()
-      new_data = [(255, 255, 255, 0) if (r > 235 and g > 235 and b > 235) else (r, g, b, a) for (r, g, b, a) in datas]
-      img.putdata(new_data)
-      for s in [16, 32, 48, 128]:
-          img.resize((s, s), Image.Resampling.LANCZOS).save(f'extension/icons/icon-{s}.png')
-      '@ | Out-File -Encoding utf8 make_ext_icons.py
-      python make_ext_icons.py
-      Remove-Item make_ext_icons.py
+          shell: pwsh
+          run: |
+            pip install pillow
+            @'
+            from PIL import Image
+            img = Image.open('crates/app/assets/icons/app/idm_logo.png').convert('RGBA')
+            datas = img.getdata()
+            new_data = [(255, 255, 255, 0) if (r > 235 and g > 235 and b > 235) else (r, g, b, a) for (r, g, b, a) in datas]
+            img.putdata(new_data)
+            for s in [16, 32, 48, 128]:
+                img.resize((s, s), Image.Resampling.LANCZOS).save(f'extension/icons/icon-{s}.png')
+            '@ | Out-File -Encoding utf8 make_ext_icons.py
+            python make_ext_icons.py
+            Remove-Item make_ext_icons.py
 
         
 
