@@ -118,7 +118,6 @@ def update_extension_video_js():
         return
     code = p.read_text(encoding="utf-8")
 
-    # حذف محو شدن دکمه
     code = re.sub(
         r"function fadeState\([^)]*\)\s*\{[\s\S]*?\n\s*\}",
         'function fadeState() {\n    return "full";\n  }',
@@ -126,7 +125,6 @@ def update_extension_video_js():
         count=1
     )
 
-    # حذف پرش خودکار و قفل موقعیت اولیه در گوشه بالا-راست ویدیو
     code = re.sub(
         r"const HOME\s*=\s*\{[^}]+\};[\s\S]*?const INSIDE\s*=\s*\{[^}]+\};",
         "const HOME = { x: 1, y: 0, out: false, free: true };\n  const UNDER = { x: 1, y: 0, out: false, free: true };\n  const INSIDE = { x: 1, y: 0, out: false, free: true };",
@@ -140,7 +138,6 @@ def update_extension_video_js():
         count=1
     )
 
-    # درگ نرم و آزاد بدون اسنپ پیکسلی اجباری به لبه‌ها
     free_snap_js = """function snap(at) {
     const n = (v) => Math.min(1, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
     return {
@@ -159,21 +156,18 @@ def update_extension_video_js():
         count=1
     )
 
-    # امکان درگ از روی کل نوار ۵۰-۵۰ (نه فقط نقطه‌های grip) بدون تداخل با کلیک
-    code = code.replace("grip.addEventListener(\"pointerdown\"", "pill.addEventListener(\"pointerdown\"")
-    code = code.replace("grip.setPointerCapture(e.pointerId);", "pill.setPointerCapture(e.pointerId);")
-    code = code.replace("grip.addEventListener(\"pointermove\"", "pill.addEventListener(\"pointermove\"")
-    code = code.replace("grip.addEventListener(\"pointerup\"", "pill.addEventListener(\"pointerup\"")
-    code = code.replace("grip.addEventListener(\"pointercancel\"", "pill.addEventListener(\"pointercancel\"")
-    code = code.replace("grip.addEventListener(\"lostpointercapture\"", "pill.addEventListener(\"lostpointercapture\"")
+    code = code.replace('grip.addEventListener("pointerdown"', 'pill.addEventListener("pointerdown"')
+    code = code.replace('grip.setPointerCapture(e.pointerId);', 'pill.setPointerCapture(e.pointerId);')
+    code = code.replace('grip.addEventListener("pointermove"', 'pill.addEventListener("pointermove"')
+    code = code.replace('grip.addEventListener("pointerup"', 'pill.addEventListener("pointerup"')
+    code = code.replace('grip.addEventListener("pointercancel"', 'pill.addEventListener("pointercancel"')
+    code = code.replace('grip.addEventListener("lostpointercapture"', 'pill.addEventListener("lostpointercapture"')
 
-    # اطمینان از اینکه کلیک نیمه چپ (.go) مستقیماً اولین گزینه (کیفیت قفل‌شده در تنظیمات) را دانلود می‌کند
     code = code.replace(
         'go.addEventListener("click", (e) => {\n    if (e.isTrusted && !pill.classList.contains("bare")) download();\n  });',
         'go.addEventListener("click", (e) => {\n    if (!e.isTrusted || pill.classList.contains("bare")) return;\n    e.stopPropagation();\n    download(null, false);\n  });'
     )
 
-    # نمایش نام کیفیت قفل‌شده (مثل Minimal یا 144p) روی چیپ دکمه
     code = code.replace(
         'if (c.audio === true) return t("video_tab_audio");',
         'if (String(c.label || "").startsWith("Minimal")) return "Minimal";\n    if (c.audio === true) return t("video_tab_audio");'
@@ -264,7 +258,6 @@ def update_extension_video_js():
     code = code.replace('video_subs_only: "Subtitles only",', 'video_subs_only: "Download subtitles",')
     code = code.replace('pill.className = "pill"', 'pill.className = "pill aero-idm"')
 
-    # موتور ۳ رنگه (قرمز -> آبی-طوسی -> سبز)
     smart_engine_js = """
   function updateSmartBarStage(pill, state) {
     if (!pill) return;
@@ -308,13 +301,10 @@ def update_extension_video_js():
 # 3. اصلاح دقیق فایل‌های Rust (list.rs, dialogs.rs, app.rs, options.rs, resolve.rs)
 # ---------------------------------------------------------
 def update_rust_ui():
-    # الف) list.rs: مخفی کردن امن ستون Source و رسم خطوط شبکه‌ای در حالت خالی جدول
     list_rs = Path("crates/app/src/list.rs")
     if list_rs.exists():
         lcode = list_rs.read_text(encoding="utf-8")
-        # بازگرداندن کامنت اشتباه قبلی در صورت وجود
         lcode = lcode.replace("/* SOURCE removed */", "SOURCE,")
-        # مخفی کردن ستون Source (اسلات 9) به صورت پیش‌فرض
         old_vis = """const DEFAULT_VISIBLE: [bool; COLS] = [
     true, true, true, true, true, true, true, true, true, true, true, true, true, true, false,
     false,
@@ -325,7 +315,6 @@ def update_rust_ui():
 ];"""
         lcode = lcode.replace(old_vis, new_vis)
 
-        # رسم خطوط افقی و عمودی جدول حتی زمانی که لیست خالی است
         old_empty_h = """        // An empty list has no grid (the empty state stands alone).
         if !rows.is_empty() {
             fill(&bp, cl, gy, rr, gy, GRID_H());
@@ -344,7 +333,6 @@ def update_rust_ui():
         lcode = lcode.replace(old_empty_v, new_empty_v)
         list_rs.write_text(lcode, encoding="utf-8")
 
-    # ب) dialogs.rs: باز شدن پنجره‌ها در مرکز صفحه و جلوگیری از انباشته شدن
     dialogs_rs = Path("crates/app/src/dialogs.rs")
     if dialogs_rs.exists():
         dcode = dialogs_rs.read_text(encoding="utf-8")
@@ -358,7 +346,6 @@ def update_rust_ui():
         )
         dialogs_rs.write_text(dcode, encoding="utf-8")
 
-    # ج) app.rs: مخفی کردن Torrents در سایدبار و غیرفعال کردن آپدیت خودکار
     app_rs = Path("crates/app/src/app.rs")
     if app_rs.exists():
         acode = app_rs.read_text(encoding="utf-8")
@@ -372,7 +359,6 @@ def update_rust_ui():
         )
         app_rs.write_text(acode, encoding="utf-8")
 
-    # د) options.rs: افزودن 144p به منوی کیفیت پیش‌فرض
     options_rs = Path("crates/app/src/options.rs")
     if options_rs.exists():
         ocode = options_rs.read_text(encoding="utf-8")
@@ -384,16 +370,19 @@ def update_rust_ui():
             'let q_values = ["best", "1080", "720", "480", "360", "240", "minimal"];',
             'let q_values = ["best", "1080", "720", "480", "360", "240", "144", "minimal"];'
         )
+        # استفاده از مسیر استاندارد mdm_ipc::data_dir() به جای dirs
+        ocode = ocode.replace(
+            'let q_path = dirs::config_dir()\n                            .unwrap_or_default()\n                            .join("misterdownloadmanager")\n                            .join("default_video_quality.txt");',
+            'let q_path = mdm_ipc::data_dir()\n                            .unwrap_or_default()\n                            .join("default_video_quality.txt");'
+        )
         options_rs.write_text(ocode, encoding="utf-8")
 
-    # هـ) resolve.rs: قرار دادن کیفیت قفل‌شده کاربر (مثل Minimal یا 144p) در صدر لیست برای دانلود فوری با کلیک چپ
     resolve_rs = Path("crates/tools/src/resolve.rs")
     if resolve_rs.exists():
         rcode = resolve_rs.read_text(encoding="utf-8")
-        pin_logic = """    if let Some(cfg_dir) = dirs::config_dir() {
-        let q_file = cfg_dir
-            .join("misterdownloadmanager")
-            .join("default_video_quality.txt");
+        # استفاده از mdm_ipc::data_dir() كه از قبل در crate موجود است و بدون خطای کامپایل کار می‌کند
+        pin_logic = """    if let Some(data_dir) = mdm_ipc::data_dir() {
+        let q_file = data_dir.join("default_video_quality.txt");
         if let Ok(pref) = std::fs::read_to_string(q_file) {
             let pref = pref.trim();
             if pref == "minimal" {
@@ -414,7 +403,6 @@ def update_rust_ui():
     }
     out"""
         if "default_video_quality.txt" not in rcode:
-            # جایگزینی آخرین return در تابع choices(v: &Video, can_merge: bool)
             rcode = rcode.replace(
                 '    // FLAC (#70): lossless from a lossy source, about 900 kbit/s for 48 kHz stereo.\n        out.push(Choice {\n            label: format!("{AUDIO_ONLY} FLAC"),\n            selector: FLAC.into(),\n            ext: "flac".into(),\n            size: size(900),\n            approx: true,\n            ..Default::default()\n        });\n    }\n    out',
                 '    // FLAC (#70): lossless from a lossy source, about 900 kbit/s for 48 kHz stereo.\n        out.push(Choice {\n            label: format!("{AUDIO_ONLY} FLAC"),\n            selector: FLAC.into(),\n            ext: "flac".into(),\n            size: size(900),\n            approx: true,\n            ..Default::default()\n        });\n    }\n' + pin_logic
