@@ -83,9 +83,11 @@ jobs:
       - name: NASM
         uses: ./.github/actions/nasm
 
-      - name: Apply IDM Icons
+      - name: Apply IDM Overhaul & Build Icons
         shell: pwsh
-        run: pip install pillow && python -c "import base64; exec(base64.b64decode('ZnJvbSBQSUwgaW1wb3J0IEltYWdlCmltZyA9IEltYWdlLm9wZW4oJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9pZG1fbG9nby5wbmcnKS5jb252ZXJ0KCdSR0JBJykKaW1nLnB1dGRhdGEoWygyNTUsMjU1LDI1NSwwKSBpZiByPjIzNSBhbmQgZz4yMzUgYW5kIGI+MjM1IGVsc2UgKHIsZyxiLGEpIGZvciAocixnLGIsYSkgIGluIGltZy5nZXRkYXRhKCldKQpmb3IgcyBpbiBbMTYsMjAsMjQsMzIsNDgsNjQsMTI4LDI1Nl06CiAgICBpbWcucmVzaXplKChzLCBzKSwgSW1hZ2UuUmVzYW1wbGluZy5MQU5DWk9TKS5zYXZlKGYnY3JhdGVzL2FwcC9hc3NldHMvaWNvbnMvYXBwL21kbS17c30ucG5nJykKaW1nLnNhdmUoJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9tZG0uaWNvJywgZm9ybWF0PSdJQ08nLCBzaXplcz1bKDE2LDE2KSwoMjQsMjQpLCgzMiwzMiksKDQ4LDQ4KSwoNjQsNjQpLCgxMjgsMTI4KSwoMjU2LDI1NildKQo='))"
+        run: |
+          python -m pip install --upgrade pip Pillow
+          python apply_idm_overhaul.py
 
       - name: Inno Setup
         shell: pwsh
@@ -118,9 +120,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Apply Extension IDM Icons
-        shell: pwsh
-        run: pip install pillow && python -c "import base64; exec(base64.b64decode('ZnJvbSBQSUwgaW1wb3J0IEltYWdlCmltZyA9IEltYWdlLm9wZW4oJ2NyYXRlcy9hcHAvYXNzZXRzL2ljb25zL2FwcC9pZG1fbG9nby5wbmcnKS5jb252ZXJ0KCdSR0JBJykKaW1nLnB1dGRhdGEoWygyNTUsMjU1LDI1NSwwKSBpZiByPjIzNSBhbmQgZz4yMzUgYW5kIGI+MjM1IGVsc2UgKHIsZyxiLGEpIGZvciAocixnLGIsYSkgIGluIGltZy5nZXRkYXRhKCldKQpmb3IgcyBpbiBbMTYsMzIsNDgsMTI4XToKICAgIGltZy5yZXNpemUoKHMs cyksIEltYWdlLlJlc2FtcGxpbmcuTEFOQ1pPUykuc2F2ZShmJ2V4dGVuc2lvbi9pY29ucy9pY29uLXtzfS5wbmcnKQo='))"
+      - name: Apply IDM Overhaul & Build Extension
+        run: |
+          python3 -m pip install --upgrade pip Pillow
+          python3 apply_idm_overhaul.py
 
       - name: Chromium zip
         shell: pwsh
