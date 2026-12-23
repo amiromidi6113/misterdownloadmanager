@@ -250,7 +250,8 @@ def update_rust_ui():
     if list_rs.exists():
         lcode = list_rs.read_text(encoding="utf-8")
         # مخفی کردن ستون Source از ستون‌های پیش‌فرض
-        lcode = lcode.replace("SOURCE,", "// SOURCE removed for IDM layout")
+        lcode = lcode.replace("SOURCE,", "/* SOURCE removed */")
+
         list_rs.write_text(lcode, encoding="utf-8")
 
     # باز شدن دیالوگ‌ها در مرکز صفحه و حفظ مکان پنجره اصلی
