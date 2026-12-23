@@ -214,7 +214,7 @@ fn rules<R>(f: impl FnOnce(&Rules) -> R) -> R {
             // A deleted built-in takes no file: its types go to another category, or to General.
             custom
                 .into_iter()
-                .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
+                .chain(Category::BUILT_IN.into_iter().filter(|c| !builtin(*c).is_some_and(|e| e.deleted)))
                 .map(|c| {
                     let sites = c.sites().iter().map(|s| site_pattern(s)).collect();
                     (c, c.extensions(), sites)
@@ -345,7 +345,7 @@ impl Category {
             let custom = registry.custom.read().unwrap();
             Category::BUILT_IN
                 .into_iter()
-                .filter(|c| !c.deleted() && (*c != Category::Torrents || show_torrents()))
+                .filter(|c| !builtin(*c).is_some_and(|e| e.deleted) && (*c != Category::Torrents || show_torrents()))
                 .chain(custom.iter().map(|c| Category::Custom(c.id)))
                 .collect()
         })
@@ -624,7 +624,7 @@ impl Category {
         });
         custom
             .into_iter()
-            .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
+            .chain(Category::BUILT_IN.into_iter().filter(|c| !builtin(*c).is_some_and(|e| e.deleted)))
             .find(|c| c.extensions().iter().any(|p| type_matches(p, &ext)))
             .unwrap_or(Category::General)
     }
