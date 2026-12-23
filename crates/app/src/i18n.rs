@@ -216,7 +216,10 @@ pub fn number_format(code: &str, system: &Region) -> Format {
             .unwrap_or_default()
             .to_ascii_lowercase()
     };
-    if language(&system.numbers) == language(code) {
+    // Persian keeps English digits and separators.
+    if language(code) == "fa" {
+        Format::from_tag("en-US")
+    } else if language(&system.numbers) == language(code) {
         Format::new(system, Digits::Locale)
     } else {
         Format::from_tag(code)
@@ -1068,6 +1071,9 @@ mod tests {
             Format::from_tag("de-CH").integer(10_200)
         );
         assert_ne!(number_format("de", &swiss).integer(10_200), "10.200");
+        let iran = Region::from_tag("fa-IR");
+        assert_eq!(number_format("fa", &iran).integer(10_200), "10,200");
+        assert_eq!(number_format("fa", &us).number(1234.5, 2), "1,234.50");
         let egypt = Region::from_tag("ar-EG");
         assert_eq!(number_format("ar", &egypt).integer(10_200), "١٠٬٢٠٠");
         assert_eq!(number_format("de", &egypt).integer(10_200), "10.200");
