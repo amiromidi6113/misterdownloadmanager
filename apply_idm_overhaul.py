@@ -353,9 +353,10 @@ def update_rust_ui():
             "for c in Category::named() {",
             "for c in Category::named().into_iter().filter(|c| *c != Category::Torrents || self.settings.torrent_associations == Some(true)) {"
         )
+        # حفظ نام پارامتر ctx تا خطوط بعدی تابع بدون خطا کامپایل شوند
         acode = acode.replace(
             "fn auto_update_check(&mut self, ctx: &egui::Context) {",
-            "fn auto_update_check(&mut self, _ctx: &egui::Context) {\n        if true { return; }"
+            "fn auto_update_check(&mut self, ctx: &egui::Context) {\n        let _ = ctx;\n        if true { return; }"
         )
         app_rs.write_text(acode, encoding="utf-8")
 
@@ -370,7 +371,6 @@ def update_rust_ui():
             'let q_values = ["best", "1080", "720", "480", "360", "240", "minimal"];',
             'let q_values = ["best", "1080", "720", "480", "360", "240", "144", "minimal"];'
         )
-        # استفاده از مسیر استاندارد mdm_ipc::data_dir() به جای dirs
         ocode = ocode.replace(
             'let q_path = dirs::config_dir()\n                            .unwrap_or_default()\n                            .join("misterdownloadmanager")\n                            .join("default_video_quality.txt");',
             'let q_path = mdm_ipc::data_dir()\n                            .unwrap_or_default()\n                            .join("default_video_quality.txt");'
@@ -380,7 +380,6 @@ def update_rust_ui():
     resolve_rs = Path("crates/tools/src/resolve.rs")
     if resolve_rs.exists():
         rcode = resolve_rs.read_text(encoding="utf-8")
-        # استفاده از mdm_ipc::data_dir() كه از قبل در crate موجود است و بدون خطای کامپایل کار می‌کند
         pin_logic = """    if let Some(data_dir) = mdm_ipc::data_dir() {
         let q_file = data_dir.join("default_video_quality.txt");
         if let Ok(pref) = std::fs::read_to_string(q_file) {
