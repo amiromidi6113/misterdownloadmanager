@@ -175,6 +175,9 @@ const DEFAULT_VISIBLE: [bool; COLS] = [
     false,
 ];
 
+/// Torrent columns: never drawn. Their slots stay, so saved layouts keep their meaning.
+const TORRENT_COLS: [usize; 4] = [SOURCE, PEERS, RATIO, UPLOAD];
+
 use crate::columns::MIN_WIDTH;
 /// Pointer travel before a header press becomes a column drag, and a press on a row a drag of its
 /// files out of the list.
@@ -477,7 +480,7 @@ impl ListState {
         self.order
             .iter()
             .copied()
-            .filter(|c| self.visible[*c])
+            .filter(|c| self.visible[*c] && !TORRENT_COLS.contains(c))
             .collect()
     }
 }
@@ -1921,7 +1924,7 @@ fn move_column(st: &mut ListState, cols: &[(usize, f32, f32)], col: usize, x: f3
         .order
         .iter()
         .copied()
-        .filter(|c| !st.visible[*c])
+        .filter(|c| !shown.contains(c))
         .collect();
     st.order = shown.into_iter().chain(hidden).collect();
 }
@@ -2112,13 +2115,13 @@ mod tests {
     fn moving_a_column_right_and_left() {
         let mut st = ListState::default();
         let cols = spans(&st);
-        // Drop "File Name" (slot 0) at the boundary after "Size" (x = 62 + 150 + 20 + 75 = 307).
-        move_column(&mut st, &cols, 0, 308.0);
-        assert_eq!(st.order[..5], [SOURCE, 1, 2, 0, 3]);
+        // Drop "File Name" (slot 0) at the boundary after "Size" (x = 150 + 20 + 75 = 245).
+        move_column(&mut st, &cols, 0, 246.0);
+        assert_eq!(st.order[..4], [1, 2, 0, 3]);
         let cols = spans(&st);
         // And to the very left.
         move_column(&mut st, &cols, 0, 1.0);
-        assert_eq!(st.order[..3], [0, SOURCE, 1]);
+        assert_eq!(st.order[..3], [0, 1, 2]);
     }
 
     fn row(source: &str, status: &'static str, name: &str, queued: bool) -> Row {
