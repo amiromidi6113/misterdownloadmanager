@@ -1,0 +1,619 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML xmlns="http://www.w3.org/1999/xhtml"><HEAD>
+<TITLE>Internet Download Manager Registration</TITLE>
+<META HTTP-EQUIV="CACHE-CONTROL" CONTENT="NO-CACHE">
+<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+<META content="Internet Download Manager increases download speed with built-in download logic accelerator, resume and schedule downloads" 
+name=ABSTRACT>
+<META content="Internet Download Manager increases download speed with built-in download logic accelerator, resume and schedule downloads" 
+name=DESCRIPTION>
+
+<style type="text/css">
+
+body {
+	font-family: Arial, Verdana, san-serif;
+	padding: 0;
+	margin: 0;
+	}
+	
+.buy_dlt {
+padding-top: 0px;
+padding-bottom: 0px;
+text-align: center;
+}
+
+tr, td {
+margin: 0;
+padding: 0;
+}
+
+.buy {
+    text-align: center;
+}
+
+	.days_left {
+	width: 80%;
+	align: center;
+	margin: 0 auto;
+	}
+
+	.days_left table {
+	margin: 0;
+	padding: 0;
+	valign: top;
+	border-spacing: 1px 1px;
+	text-align: left;
+	}
+
+	.days_sum {
+	width: 90%;
+	align: center;
+	valign: top;
+	border: 1px solid #faaaaa;
+	background-color: #F5F5F5;
+	}
+
+	.days_used {
+	border: 0;
+	valign: top;
+	background-color: #F50303;
+	}
+
+#select_currency_cbb, #select_currency_lbl {
+display: none;
+}
+
+.daysL_text {
+font-size: 95%;
+font-weight: bold;
+text-transform: uppercase;
+color: #676777;
+text-align: left;
+}
+
+.small_space2px {
+font-size: 20%;
+}
+
+.daysL{
+font-size: 250%;
+color: #C5736B;
+text-align: right;
+align: right;
+}
+
+.subtext {
+	color: #5A5B61;
+	font-style: normal;
+	font-weight: 300;
+	font-size: 14px;
+	line-height: 18px;
+	text-transform: none;
+	margin-bottom: 8px;
+	margin-top: 3px;
+	width: 740px;
+}
+
+
+.field-right  {
+position: absolute;
+width: 150px;
+right: 10px;
+top: 10px;
+font-size: 12px;
+
+}
+
+.field-left  {
+position: absolute;
+width: 150px;
+left: 10px;
+top: 10px;
+font-size: 12px;
+
+}
+
+.input {
+	background: none;
+	border: 1px solid ;
+	color: #665;
+	padding-left: 8px;
+	outline: none;
+	margin-top: 2px;
+}
+
+
+.style28 {
+margin-top: 1px;
+margin-bottom: 1px;
+font-size: 90%;
+}
+.style29 {
+margin-top: 10px;
+margin-bottom: 10px;
+font-size: 120%;
+}
+.style12 {
+margin-top: 1px;
+margin-bottom: 1px;
+}
+
+.center {
+	text-align: center;
+	margin-left:auto;
+	margin-right: auto;
+}
+
+.pricesMainTable {
+width: 90%;
+text-align: center;
+margin-left:auto;
+margin-right: auto;
+}
+
+h1 {
+	font-style: normal;
+	font-weight: normal;
+	font-size: 150%;
+	color: #000;
+	margin-top: 20px;
+}
+
+.subtext {
+margin-bottom: 20px;
+}
+
+.colB {
+color: #0F5DB1;
+position: relative;
+margin: 0;
+border-spacing: 0;
+}
+
+
+.tdColContinue {
+    padding: 5px;
+}
+
+.license {
+border: 1px solid #ccc;
+background-color: #fafafa;
+position: relative;
+margin-left: 6px;
+margin-right:6px;
+margin-bottom: 0;
+width: 95%;
+}
+
+
+.licensetop {
+margin-top: 8px;
+margin-left: 10px;
+margin-right: 8px;
+text-align: left;
+valign: top;
+}
+
+.block1 {
+valign: top;
+}
+
+.price {
+text-align: left;
+}
+
+.price .priceS, .price .priceN, .price .priceC {
+color: #555;
+}
+
+.priceN {
+font-size: 250%;
+}
+
+.priceC {
+font-size: 125%;
+vertical-align: top; 
+}
+
+.priceS {
+font-size: 180%;
+}
+
+.detailsEach {
+font-size: 90%;
+color: #888;
+}
+
+.block2 {
+text-align: center;
+align: center;
+valign: top;
+}
+
+.numOfPC {
+font-size: 90%;
+color: #888;
+margin-left: 8px;
+}
+
+.licenseType {
+font-size: 120%;
+color: #0F5DB1;
+margin-top: 2px;
+margin-left: 8px;
+margin-bottom: 2px;
+}
+
+.close_btn {
+width: 20px;
+background: none;
+height: 20px;
+position: absolute;
+top: 10px;
+right: 15px;
+cursor: pointer;
+z-index: 10;
+}
+
+.idm_icon_img {
+position: absolute;
+top: 10px;
+left: 10px;
+z-index: 10;
+}
+
+.continue {
+font-family: "Microsoft Sans Serif", Arial, san-serif;
+width: 100%;
+height: 100%;
+font-size: 100%;
+font-weight: bold; 
+text-align: center;
+text-transform: uppercase;
+color: #1FB393;
+cursor: pointer;
+padding-top: 0.8em;
+padding-bottom: 0.8em;
+margin-top: 0.5em;
+}
+
+.blockPurchased {
+font-family: "Microsoft Sans Serif", Arial, san-serif;
+width: 100%;
+position: absolute;
+bottom: 0;
+left: 0;
+background-color: #DCE3E7;
+height: 5%;
+font-size: 120%;
+font-weight: bold;
+text-align: center;
+text-transform: uppercase;
+letter-spacing: 0.5;
+margin-top: 40px;
+}
+
+.blockA {
+color: #1FB393;
+text-decoration: none;
+}
+
+</style>
+
+
+</head>
+
+<body style = "margin-left: 0px; margin-top: 0px; margin-right: 0px; margin-bottom: 0px;" BGCOLOR=#d1e5fd>
+
+<table width="100%" border="0">
+<tr>
+<td>
+    <div class="idm_icon_img">
+	<img src="res://IDMan.exe/PNG/#505">
+    </div>
+</td>
+<td>
+    <P  class="style29" align="center" id="daysLeftText" ><B>You have <font color="red">N days left</font> to use Internet Download Manager</B></p>
+
+<div class="buy">
+<div class="days_left" id="daysSumTable">
+
+ <table class="days_sum" align="center">
+ <tr><td>
+  <table class="days_used"  width="3%">
+  <tr>
+  <td>
+  </td>
+  </tr>
+  </table>
+ </td>
+ </tr>
+ </table>
+
+</div>
+</div>
+
+</td>
+<td>
+<span class="close_btn" id="close_dlg" onmouseover="this.style.color='#ef0000'" onmouseout="this.style.color='#101010'" alt="Close">
+&#x274C;
+</span>
+</td>
+</tr>
+</table>
+&nbsp;<BR>
+
+<P  class="style28" align="center"><B><span id="dontWaitText">Don't wait for trial period expiration. Choose a special price option below to buy IDM license right now</span></B></P>
+&nbsp;<BR>
+
+<table width="100%" border="0" cellpadding="0" cellspacing="0">
+<tr>
+<td width="50%" align="center">
+
+
+</td>
+<td align="right">
+<FORM action="" method=POST name="currency_form">
+<span class="style28" id="select_currency_lbl">Currency</span>&nbsp;
+<SELECT name="select_currency" id="select_currency_cbb" class="input" onchange="submit();">
+<option selected="selected" value="USD">USD - United States Dollars</option>
+<option value="EUR">EUR - Euro</option>
+<option value="AED">AED - United Arab Emirates Dirhams</option>
+<option value="AFN">AFN - Afghanistan Afghanis</option>
+<option value="ALL">ALL - Albania Leke</option>
+<option value="AMD">AMD - Armenian Dram</option>
+<option value="ANG">ANG - Netherlands Antillean Guilder</option>
+<option value="AOA">AOA - Angolan Kwanza</option>
+<option value="ARS">ARS - Argentina Pesos</option>
+<option value="AUD">AUD - Australia Dollars</option>
+<option value="AWG">AWG - Aruban Guilder</option>
+<option value="AZN">AZN - Azerbaijanian Manat</option>
+<option value="BAM">BAM - Bosnia and Herzegovina Marks</option>
+<option value="BBD">BBD - Barbados Dollars</option>
+<option value="BDT">BDT - Bangladeshi Taka</option>
+<option value="BGN">BGN - Bulgaria Leva</option>
+<option value="BIF">BIF - Burundi Franc</option>
+<option value="BHD">BHD - Bahraini Dinar</option>
+<option value="BMD">BMD - Bermuda Dollars</option>
+<option value="BND">BND - Brunei Dollar</option>
+<option value="BOB">BOB - Bolivia Boliviano</option>
+<option value="BRL">BRL - Brazil Reais</option>
+<option value="BSD">BSD - Bahamas Dollars</option>
+<option value="BWP">BWP - Botswana Pula</option>
+<option value="BZD">BZD - Belize dollar</option>
+<option value="CAD">CAD - Canada Dollars</option>
+<option value="CDF">CDF - Congolese Franc</option>
+<option value="CHF">CHF - Switzerland Francs</option>
+<option value="CLP">CLP - Chile Pesos</option>
+<option value="CNY">CNY - China Yuan Renminbi</option>
+<option value="COP">COP - Colombia Pesos</option>
+<option value="CRC">CRC - Costa Rica Colones</option>
+<option value="CVE">CVE - Cabo Verde Escudo</option>
+<option value="CZK">CZK - Czech Republic Koruny</option>
+<option value="DJF">DJF - Djibouti Franc</option>
+<option value="DKK">DKK - Denmark Kroner</option>
+<option value="DOP">DOP - Dominican Peso</option>
+<option value="DZD">DZD - Algeria Dinars</option>
+<option value="EGP">EGP - Egypt Pounds</option>
+<option value="ETB">ETB - Ethiopian Birr</option>
+<option value="FJD">FJD - Fiji Dollars</option>
+<option value="FKP">FKP - Falkland Islands Pound</option>
+<option value="GBP">GBP - United Kingdom Pounds</option>
+<option value="GEL">GEL - Georgia Lari</option>
+<option value="GIP">GIP - Gibraltar Pound</option>
+<option value="GMD">GMD - Gambian Dalasi</option>
+<option value="GNF">GNF - Guinea Franc</option>
+<option value="GTQ">GTQ - Guatemala Quetzal</option>
+<option value="GYD">GYD - Guyana Dollar</option>
+<option value="HKD">HKD - Hong Kong Dollars</option>
+<option value="HNL">HNL - Honduran lempira</option>
+<option value="HRK">HRK - Croatian Kuna</option>
+<option value="HTG">HTG - Haitian Gourde</option>
+<option value="IDR">IDR - Indonesia Rupiahs</option>
+<option value="ILS">ILS - Israel New Shekels</option>
+<option value="INR">INR - India Rupees</option>
+<option value="ISK">ISK - Iceland Kronur</option>
+<option value="JMD">JMD - Jamaica Dollars</option>
+<option value="JOD">JOD - Jordan Dinars</option>
+<option value="JPY">JPY - Japan Yen</option>
+<option value="KES">KES - Kenyan Shilling</option>
+<option value="KGS">KGS - Kyrgyzstani Som</option>
+<option value="KHR">KHR - Cambodia Riel</option>
+<option value="KMF">KMF - Comoro Franc</option>
+<option value="KRW">KRW - South Korea Won</option>
+<option value="KWD">KWD - Kuwait Dinars</option>
+<option value="KYD">KYD - Caymans Islands Dollar</option>
+<option value="KZT">KZT - Kazakhstani Tenge</option>
+<option value="LAK">LAK - Lao Kip</option>
+<option value="LBP">LBP - Lebanon Pounds</option>
+<option value="LKR">LKR - Sri Lanka Rupee</option>
+<option value="LRD">LRD - Liberian Dollar</option>
+<option value="LSL">LSL - Lesotho Loti</option>
+<option value="MAD">MAD - Morocco Dirhams</option>
+<option value="MDL">MDL - Moldovan Leu</option>
+<option value="MGA">MGA - Malagasy Ariary</option>
+<option value="MKD">MKD - Macedonia Denar</option>
+<option value="MMK">MMK - Burmese Kyat</option>
+<option value="MNT">MNT - Mongolian Tugrik</option>
+<option value="MOP">MOP - Macau Pataca</option>
+<option value="MRO">MRO - Mauritania Ouguiya</option>
+<option value="MUR">MUR - Mauritius Rupee</option>
+<option value="MVR">MVR - Maldivian Rufiyaa</option>
+<option value="MWK">MWK - Malawi Kwacha</option>
+<option value="MXN">MXN - Mexico Pesos</option>
+<option value="MYR">MYR - Malaysia Ringgits</option>
+<option value="MZN">MZN - Mozambique Metical</option>
+<option value="NAD">NAD - Namibian Dollar</option>
+<option value="NGN">NGN - Nigeria Nairas</option>
+<option value="NIO">NIO - Nicaraguan Cordoba Oro</option>
+<option value="NOK">NOK - Norway Kroner</option>
+<option value="NPR">NPR - Nepalese Rupee</option>
+<option value="NZD">NZD - New Zealand Dollars</option>
+<option value="OMR">OMR - Oman Rial</option>
+<option value="PAB">PAB - Panamanian Balboa</option>
+<option value="PEN">PEN - Peruvian Sol</option>
+<option value="PGK">PGK - Papua New Guinea Kina</option>
+<option value="PHP">PHP - Philippines Pesos</option>
+<option value="PKR">PKR - Pakistan Rupees</option>
+<option value="PLN">PLN - Poland Zlotych</option>
+<option value="PYG">PYG - Paraguay Guarani</option>
+<option value="QAR">QAR - Qatari Riyal</option>
+<option value="RON">RON - Romania New Lei</option>
+<option value="RSD">RSD - Serbian Dinar</option>
+<option value="RUB">RUB - Russia Rubles</option>
+<option value="RWF">RWF - Rwanda Franc</option>
+<option value="SAR">SAR - Saudi Arabia Riyals</option>
+<option value="SBD">SBD - Solomon Islands Dollar</option>
+<option value="SCR">SCR - Seychelles Rupee</option>
+<option value="SEK">SEK - Sweden Kronor</option>
+<option value="SGD">SGD - Singapore Dollars</option>
+<option value="SHP">SHP - Saint Helena Pound</option>
+<option value="SLL">SLL - Sierra Leonean Leone</option>
+<option value="SOS">SOS - Somali Shilling</option>
+<option value="SRD">SRD - Surinam Dollar</option>
+<option value="STD">STD - Sao Tomean Dobra</option>
+<option value="SZL">SZL - Swazi Lilangeni</option>
+<option value="THB">THB - Thailand Baht</option>
+<option value="TJS">TJS - Tajikistani somoni</option>
+<option value="TND">TND - Tunisian Dollar</option>
+<option value="TOP">TOP - Tongan Pa anga</option>
+<option value="TRY">TRY - Turkey New Lira</option>
+<option value="TTD">TTD - Trinidad and Tobago Dollars</option>
+<option value="TWD">TWD - Taiwan New Dollars</option>
+<option value="TZS">TZS - Tanzanian Shilling</option>
+<option value="UAH">UAH - Ukrainian Hryvnia</option>
+<option value="UYU">UYU - Peso Uruguayo</option>
+<option value="UZS">UZS - Uzbekistan Sum</option>
+<option value="VND">VND - Vietnam Dong</option>
+<option value="VUV">VUV - Vanuatu Vatu</option>
+<option value="WST">WST - Samoan Tala</option>
+<option value="XAF">XAF - CFA Franc BEAC</option>
+<option value="XCD">XCD - East Caribbean Dollars</option>
+<option value="XOF">XOF - CFA Francs BCEAO</option>
+<option value="XPF">XPF - CFP Franc</option>
+<option value="YER">YER - Yemeni Rial</option>
+<option value="ZAR">ZAR - South Africa Rand</option>
+<option value="ZMW">ZMW - Zambian Kwacha</option>
+
+</SELECT>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<input type=hidden name="lng" value="en">
+</FORM>
+</td>
+</tr>
+</table>
+
+<div class="center">
+
+<table  class="pricesMainTable" border="0">
+<tr>
+<td  class="colB">
+<form method="POST" name="b1y">
+<table class="license" id="b1y" border="0">
+<tr><td>
+<table class="licensetop" border="0" width="98%">
+<tr><td class="block1" valign="top">
+ <span class="price">
+ <span class="priceS">$</span><span class="priceN">11.</span><span class="priceC">95</span><span class="priceS"></span>
+ </span>
+</td>
+<td class="block2" valign="top">
+ <div class="licenseType" id="lctype-text-b1y">One-year license</div>
+ <div class="numOfPC" id="numofpc-text-b1y">for 1 PC</div>
+</td></tr></table>
+</td></tr>
+<tr><td>
+<div class="continue" id="b1ycontinue" onmouseover="this.style.background='#30ceac'; this.style.color='#fff'" onmouseout="this.style.background=''; this.style.color='#1FB393';">
+&nbsp;Continue &#9658; &nbsp;</div>
+</td></tr>
+</table>
+
+</form>   
+
+</td>
+<td class="colB">
+
+<form method="POST" name="b1l">
+<table class="license" id="b1l">
+<tr><td>
+<table class="licensetop" width="98%">
+<tr><td class="block1" valign="top">
+<span class="price">
+<span class="priceS">$</span><span class="priceN">24.</span><span class="priceC">95</span><span class="priceS"></span>
+</span>
+</td>
+<td valign="top"><span class="block2">
+<div class="licenseType"  id="lctype-text-b1l">Lifetime license</div>
+<div class="numOfPC" id="numofpc-text-b1l">for 1 PC</div>
+</span>
+</td></tr>
+</table>
+</td></tr>
+<tr><td>
+<div class="continue" id="b1lcontinue" onmouseover="this.style.background='#30ceac'; this.style.color='#fff'" onmouseout="this.style.background=''; this.style.color='#1FB393';">
+&nbsp;Continue &#9658; &nbsp;</div>
+</td></tr>
+</table>
+</form>
+</td></tr>
+
+<tr><td class="colB">
+<form method="POST" name="b2y">
+<table class="license" id="b2y">
+<tr><td>
+<table class="licensetop" width="98%">
+<tr><td class="block1" valign="top">
+<span class="price">
+<span class="priceS">$</span><span class="priceN">9.</span><span class="priceC">95</span><span class="priceS"></span>
+</span>
+<div class="detailsEach">for each PC</div>
+</div>
+</td>
+<td valign="top"><span class="block2">
+<div class="licenseType">One-year license</div>
+<div class="numOfPC">for 2 and more PCs</div>
+</span>
+</td></tr></table>
+</td></tr>
+<tr><td>
+<div class="continue"  id="b2ycontinue" onmouseover="this.style.background='#30ceac'; this.style.color='#fff'" onmouseout="this.style.background=''; this.style.color='#1FB393';">
+&nbsp;Continue &#9658; &nbsp;</div>
+</td></tr>
+</table>
+</form>
+</td>
+
+<td  class="colB">
+<form method="POST" name="b2l">
+<table class="license" id="b2l">
+<tr><td>
+<table class="licensetop" width="98%">
+<tr><td class="block1" valign="top">
+<span class="price">
+<span class="priceS">$</span><span class="priceN">19.</span><span class="priceC">95</span><span class="priceS"></span>
+</span>
+<div class="detailsEach">for each PC</div>
+</td>
+<td valign="top"><span class="block2">
+<div class="licenseType">Lifetime license</div>
+<div class="numOfPC">for 2 and more PCs</div>
+</span>
+</td></tr></table>
+</td></tr>
+<tr><td>
+<div class="continue" id="b2lcontinue" onmouseover="this.style.background='#30ceac'; this.style.color='#fff'" onmouseout="this.style.background=''; this.style.color='#1FB393';">
+&nbsp;Continue &#9658; &nbsp;</div>
+</td></tr>
+</table>
+</form>
+</td>
+</tr>
+</table>
+
+</div>
+
+<div class="blockPurchased" ><span id="AlreadyPurchasedQ">Already purchased?</span>&nbsp;<a class="blockA" href="#" id="enter_serial_btn" onmouseover="this.style.color='#0b9778'" onmouseout="this.style.color='#1FB393'">Please enter your Serial Number &#9658;</a>
+</div>
+
+</body>
+</html>
