@@ -23,9 +23,6 @@
   if (prev && typeof prev === "object" && prev.alive()) return;
   if (prev && typeof prev.teardown === "function") prev.teardown();
   for (const old of document.querySelectorAll("mdm-video-button")) old.remove();
-  // An XML document (a feed, a page's answer in a frame): its elements are no HTML ones, so it
-  // has no player and can't hold a button.
-  if (!document.createElement("mdm-video-button").style) return;
   const ext = globalThis.browser ?? globalThis.chrome;
 
   // A video worth a button: big enough to be content, not a short muted looping clip (an
@@ -50,7 +47,7 @@
   const t = (key, ...subs) =>
     ext.i18n.getMessage(key, subs) || (FALLBACK[key] || key).replace(/\$(\d)/g, (_, n) => subs[n - 1] ?? "");
   const FALLBACK = {
-    video_download: "Download video",
+    video_download: "Download with IDM",
     video_more: "More options",
     video_hide_here: "Hide on this video",
     video_settings: "Button settings...",
@@ -70,15 +67,15 @@
     video_no_answer: "MDM didn't answer",
     video_get_mdm: "Get MDM",
     video_retry: "Retry",
+    video_open_mdm: "Open MDM",
     video_turn_on: "Turn on",
     video_best: "best",
     video_original: "original",
     video_compatible: "Most compatible",
     video_download_best: "Download best",
     video_all_qualities: "All qualities and subtitles...",
-    video_part: "Download a part from here...",
-    video_subs_only: "Subtitles only",
-    video_thumb_only: "Thumbnail only",
+    video_part: "Download part of video...",
+    video_subs_only: "Download subtitles",
     video_looking: "Looking up the qualities…",
     video_no_choices: "No video to download here",
     video_playlist: "A list of videos: choose them in Mister Download Manager",
@@ -255,6 +252,18 @@
   // anything else (an app that doesn't say, an older one) is video. Tabs only when the video and
   // the sound are both there; otherwise one list (`all`) in the app's order. Every number is the
   // quality's place in the app's own list (what a pick sends), never its place in a tab.
+  
+  function updateSmartBarStage(pill, state) {
+    if (!pill) return;
+    if (state === "ready" || (Array.isArray(state?.choices) && state.choices.length > 0)) {
+      pill.setAttribute("data-stage", "ready");
+    } else if (state === "stream" || state?.hasStream || state?.directUrl) {
+      pill.setAttribute("data-stage", "stream");
+    } else {
+      pill.setAttribute("data-stage", "searching");
+    }
+  }
+
   function groupChoices(choices, max) {
     const list = Array.isArray(choices) ? choices.slice(0, Math.max(0, Number.isFinite(max) ? max : 100)) : [];
     const video = [];
@@ -954,6 +963,7 @@
   // or the app's own label (a file known only by its type).
   function qualityName(c, t) {
     if (!c || typeof c !== "object") return "";
+    if (String(c.label || "").startsWith("Minimal")) return "Minimal";
     if (c.audio === true) return t("video_tab_audio");
     const h = Number(c.height) || 0;
     if (h >= 4000) return "8K";
@@ -1003,26 +1013,50 @@
 
   // The quality one click downloads: the app's first (best) video choice, else its first; the
   // video's own plain file; none while it isn't known.
-  function bestOf(look) {
+  // `locked`: the quality locked in the app (a height, "lowest", or null: the best). That
+  // height, else the nearest lower one, else the nearest higher one.
+  function lockedOf(choices, locked) {
+    const list = choices.filter((c) => c && c.audio !== true && c.silent !== true && Number(c.height) > 0);
+    if (!list.length) return null;
+    const size = (c) => Number(c.size) || Infinity;
+    const heights = list.map((c) => Number(c.height));
+    let h;
+    if (locked === "lowest") h = Math.min(...heights);
+    else {
+      const lower = heights.filter((x) => x <= locked);
+      h = lower.length ? Math.max(...lower) : Math.min(...heights);
+    }
+    const same = list.filter((c) => Number(c.height) === h);
+    // The lowest: the smallest file of that height. Else the app's first (its best).
+    return locked === "lowest" ? same.reduce((a, b) => (size(b) < size(a) ? b : a)) : same[0];
+  }
+  function lockOf(r) {
+    if (r && r.locked === "lowest") return "lowest";
+    return r && Number(r.locked) > 0 ? Number(r.locked) : null;
+  }
+
+  function bestOf(look, locked = null) {
     if (!look || typeof look !== "object") return null;
     if (look.file) return look;
     if (look.state !== "ready" || !Array.isArray(look.choices) || !look.choices.length) return null;
+    const fixed = locked ? lockedOf(look.choices, locked) : null;
+    if (fixed) return fixed;
     // A video with its sound first; the picture alone (#1735) only from a list of nothing else.
     return look.choices.find((c) => c && c.audio !== true && c.silent !== true) || look.choices[0];
   }
 
   // The chip: what one click gets ({text, hd}), a skeleton while the look-up runs, or nothing.
-  function chipFor(look, t) {
+  function chipFor(look, t, locked) {
     if (look && look.state === "pending") return { skeleton: true };
-    const c = bestOf(look);
+    const c = bestOf(look, locked);
     const text = c && (c.height || c.file || c.audio === true) ? qualityName(c, t) : "";
     return text ? { text, hd: (Number(c.height) || 0) >= 720 } : null;
   }
 
   // The hover tip's first line: exactly what one click downloads ("Download 1080p MP4 · AV1 ·
   // 60 fps · 412 MB").
-  function tipFor(look, t, lang) {
-    const c = bestOf(look);
+  function tipFor(look, t, lang, locked) {
+    const c = bestOf(look, locked);
     if (!c) return look && look.state === "pending" ? t("video_tip_best") : t("video_download");
     const what = qualityWords(c, t);
     const size = choiceSize(c, lang);
@@ -1114,12 +1148,10 @@
   // LEAVE_MS after it left the video (on its way to a button outside the player too); gone
   // FAINT_MS after that. `sinceMove`, `sinceOver`: ms since the pointer last moved, and was over
   // the video.
-  function fadeState(held, over, sinceMove, sinceOver, idleMs, leaveMs, faintMs) {
-    if (held) return "full";
-    const since = over ? sinceMove - idleMs : sinceOver - leaveMs;
-    if (since < 0) return "full";
-    return since < faintMs ? "faint" : "gone";
+    function fadeState() {
+    return "full";
   }
+
 
   // Where the open menu goes (a plain function, run as it is by tools/extension/test.mjs): `top`
   // is the button's top in the window (`viewH` high), `h` the menu's height now, `listH` its list
@@ -1246,6 +1278,8 @@
   // with the app's answer, so a change in Options reaches a page already open with it.
   let size = "auto";
   let scale = 1;
+  let locked = null; // the quality locked in the app (lockOf)
+  const refreshKeys = new Set(); // videos whose next look-up must skip the background's copy
   let parentFullscreen = false;
   const isSubframe = (() => {
     try {
@@ -1264,16 +1298,18 @@
   // only where neither fits or both are taken (full screen, a player filling the window, a
   // thumbnail between rows of links). See spot.
   const rtl = (ext.i18n.getMessage("@@bidi_dir") || "ltr") === "rtl";
-  const HOME = { x: rtl ? 0 : 1, y: 0, out: true, side: "top" };
-  const UNDER = { x: rtl ? 0 : 1, y: 1, out: true, side: "bottom" };
-  const INSIDE = { x: rtl ? 0 : 1, y: 0 };
+    const HOME = { x: 1, y: 0, out: true, side: "top" };
+  const UNDER = { x: 1, y: 0, out: false, free: true };
+  const INSIDE = { x: 1, y: 0, out: false, free: true };
+
   // Hidden while the page is fullscreen, when chosen in the popup or menu (#670, #1923).
-  let hideFullscreen = false;
+  let hideFullscreen = true;
+
   // Shown over YouTube's miniplayer only when chosen in the popup (#2652): off by default, it
   // covered much of an already small picture.
   let showMiniplayer = false;
   try {
-    ext.storage.local.get({ hideVideoFullscreen: false, videoMiniplayer: false }).then((v) => {
+    ext.storage.local.get({ hideVideoFullscreen: true, videoMiniplayer: false }).then((v) => {
       hideFullscreen = Boolean(v.hideVideoFullscreen);
       showMiniplayer = Boolean(v.videoMiniplayer);
       syncFullscreenItem();
@@ -1297,8 +1333,8 @@
       // as they are kept now.
       if (area === "local" && changes.positions) {
         const kept = changes.positions.newValue && changes.positions.newValue[host];
-        place = kept ? snap(kept) : HOME;
-        chosen = Boolean(kept);
+        place = offsetOf(kept) || HOME;
+        chosen = Boolean(offsetOf(kept));
         auto = { v: null, at: null, t: 0 };
         pinned = null;
         if (video) position();
@@ -1313,6 +1349,8 @@
   }
   const ASK_MS = 5000;
   const answered = () => allowed !== null && Date.now() - askedAt < ASK_MS;
+  // {dx, dy}: the button's offset from its home (on the video's top edge, at its right end).
+  const offsetOf = (p) => (p && Number.isFinite(p.dx) && Number.isFinite(p.dy) ? { dx: p.dx, dy: p.dy } : null);
   let place = HOME; // where on the edge: fractions of the room (spotAt), the top's end by default
   let chosen = false; // the user put it where it is (dragged it, on this site): theirs, never moved for a page's control
   // The menu's filter on this site (#1735; cleanFilter's).
@@ -1448,7 +1486,7 @@ button:focus-visible { outline: none; }
 .icon > * { display: none; }
 .icon img { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
 .icon svg { width: calc(16px * var(--s)); height: calc(16px * var(--s)); }
-.pill[data-state="ready"] .icon .logo, .pill[data-state="looking"] .icon .logo,
+.pill[data-state="ready"] .icon .i-dl, .pill[data-state="looking"] .icon .i-dl,
 .pill[data-state="sending"] .icon .spin, .pill[data-state="sent"] .icon .i-sent,
 .pill[data-state="warn"] .icon .i-warn, .pill[data-state="err"] .icon .i-err,
 .pill[data-state="off"] .icon .i-off, .pill[data-state="drm"] .icon .i-drm { display: block; }
@@ -1460,6 +1498,7 @@ button:focus-visible { outline: none; }
    middle of it): the quality arriving leaves the button's width, and its grip, where they were. */
 .chip { font: 700 calc(10.5px * var(--s))/calc(15px * var(--s)) var(--font); color: var(--go-ink); background: rgba(255, 255, 255, .55); border-radius: 3px; padding: 0 calc(4px * var(--s));
   min-width: calc(5ch + 9px * var(--s)); text-align: center; }
+.chip[hidden] { display: none; }
 .chip.skel { width: calc(5ch + 9px * var(--s)); height: calc(15px * var(--s)); padding: 0; background-size: 200% 100%;
   background-image: linear-gradient(90deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .8), rgba(255, 255, 255, .3));
   animation: shimmer 1.4s linear infinite; }
@@ -1481,12 +1520,89 @@ button:focus-visible { outline: none; }
 .act.fill:hover { background: var(--go-hi); }
 .pill.bare .go { cursor: default; padding-inline-end: calc(4px * var(--s)); }
 .pill.bare .more { display: none; }
+
+/* --- IDM Windows 7 Aero Glass 50/50 Split Bar & Fixed White Dropdown --- */
+.pill.aero-idm {
+  width: 186px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 5px !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
+  transition: background 0.25s ease, box-shadow 0.2s ease !important;
+  overflow: hidden !important;
+  cursor: move !important;
+  background: linear-gradient(180deg, rgba(218, 92, 92, 0.78) 0%, rgba(185, 58, 58, 0.85) 50%, rgba(165, 42, 42, 0.88) 100%) !important;
+}
+.pill.aero-idm[data-stage="searching"] {
+  background: linear-gradient(180deg, rgba(218, 92, 92, 0.78) 0%, rgba(185, 58, 58, 0.85) 50%, rgba(165, 42, 42, 0.88) 100%) !important;
+}
+.pill.aero-idm[data-stage="stream"] {
+  background: linear-gradient(180deg, rgba(114, 144, 168, 0.80) 0%, rgba(82, 114, 138, 0.86) 50%, rgba(66, 96, 118, 0.90) 100%) !important;
+}
+.pill.aero-idm[data-stage="ready"] {
+  background: linear-gradient(180deg, rgba(96, 178, 108, 0.80) 0%, rgba(56, 142, 68, 0.86) 50%, rgba(42, 122, 54, 0.90) 100%) !important;
+}
+.pill.aero-idm .go {
+  width: 50% !important;
+  flex: 0 0 50% !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45) !important;
+  padding: 0 4px 0 6px !important;
+  justify-content: flex-start !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.pill.aero-idm .go:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+.pill.aero-idm .more {
+  width: 50% !important;
+  flex: 0 0 50% !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0 !important;
+  justify-content: center !important;
+}
+.pill.aero-idm .more:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+.pill.aero-idm .grip, .pill.aero-idm .x, .pill.aero-idm .chip {
+  display: none !important;
+}
+.menu, .menu.dark {
+  --bg: #ffffff !important;
+  --bg2: #f5f7fa !important;
+  --tx: #111318 !important;
+  --tx2: #4a5260 !important;
+  --bd: #cbd2df !important;
+  --hov: rgba(82, 114, 138, 0.14) !important;
+  background: #ffffff !important;
+  color: #111318 !important;
+  border: 1px solid #b8c2d1 !important;
+}
+.stream-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #52728A;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
 /* Small video, or words that wouldn't fit: the logo in green, the arrow, the close; a state keeps
    its message and its main action. */
 .pill.compact .chip, .pill.compact .sub, .pill.compact .act:not(.fill) { display: none; }
 .pill.compact:not(.bare) .label { display: none; }
 .pill.compact:not(.bare) .go { padding-inline: calc(4px * var(--s)); }
-.pill.dragging { cursor: grabbing; transition: none; transform: translateY(-1px);
+.pill.dragging { cursor: grabbing; transition: none; transform: none;
   box-shadow: 0 4px 8px rgba(0, 0, 0, .25), 0 16px 32px rgba(0, 0, 0, .3); }
 .pill.dragging .grip, .pill.dragging button { cursor: grabbing; }
 /* The hover tip: exactly what one click gets, and how to move it. */
@@ -1573,6 +1689,35 @@ button:focus-visible { outline: none; }
   .pill { transition: none; transform: none; }
   .spin, .chip.skel, .menu .skrow { animation: none; }
 }
+
+/* IDM-like panel: 200x26, Download 70% / arrow 30%, glass; red, blue, green. */
+.pill { direction: ltr; position: relative; --c: #bd4a4e; --e: #963438; gap: 0; padding: 0;
+  height: calc(26px * var(--s)); border: 1px solid var(--e); border-radius: calc(4px * var(--s)); color: #fff;
+  background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.12) 49%, rgba(0,0,0,.04) 50%, rgba(255,255,255,.08)), var(--c);
+  box-shadow: 0 2px 5px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.55); }
+.pill[data-color="blue"] { --c: #3f6f99; --e: #2b5274; }
+.pill[data-color="green"] { --c: #2f7d46; --e: #1f5c31; }
+.pill:not(.bare) { width: calc(200px * var(--s)); }
+.pill:not(.bare) .go, .pill:not(.bare) .go:hover { flex: 7 1 0; justify-content: center; background: none; color: #fff; box-shadow: none; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.pill:not(.bare) .go:hover, .pill .more:hover, .more[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+.pill .more { flex: 3 1 0; width: auto; color: #fff; background: none; border: 0; border-left: 1px solid rgba(255,255,255,.55); border-radius: 0; }
+.pill .x, .pill .chip { display: none; }
+.pill .sub, .pill .act { color: #fff; }
+.pill .grip { position: absolute; left: 0; top: 0; bottom: 0; width: calc(9px * var(--s)); }
+.pill.bare .go { padding-inline-start: calc(12px * var(--s)); }
+.pill .spin { border-color: rgba(255,255,255,.3); border-top-color: #fff; }
+
+/* The list: always white with black words; filters, 7 rows that scroll, two fixed items. */
+.menu, .menu.dark { --bg: #fff; --bg2: #fff; --tx: #000; --tx2: #444; --bd: #ccc; --accent: #1b7a26;
+  --err: #c42b1c; --warn: #8a5300; --hov: rgba(0,0,0,.08); --thumb-rest: rgba(0,0,0,.35); --thumb-hover: rgba(0,0,0,.6);
+  background: #fff; color: #000; width: 320px; direction: ltr; }
+.menu .mh, .menu .mh + .hr, .menu .cap { display: none; }
+.menu .rows { max-height: 196px; }
+.menu .rows button { flex: none; }
+.menu [data-act="window"], .menu [data-act="home"], .menu [data-act="hide"], .menu [data-act="fullscreen"],
+.menu [data-act="never"], .menu [data-act="settings"], .menu [data-act="part"] ~ .hr { display: none; }
+.filters:not([data-kind="audio"]) .fg[data-dim="type"], .fg[data-dim="type"] .fl, .fg[data-dim="codec"] .fl { display: none; }
+.fg[data-dim="codec"] .fc[data-value=""] { visibility: hidden; }
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
   // it (Firefox applies the page's policy to what a content script adds).
@@ -1594,6 +1739,7 @@ button:focus-visible { outline: none; }
   <button class="go" type="button">
     <span class="icon">
       <img class="logo" alt="" draggable="false">
+      <svg class="i-dl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-6-5 6 6 6-6M4 21h16" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
       <span class="spin"></span>
       <svg class="i-sent" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--ok)"/><path d="M4.6 8.2 7 10.5l4.4-4.6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="i-warn" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--warn-dot)"/><path d="M8 4.2v4.6" stroke="#1b1b1b" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="#1b1b1b"/></svg>
@@ -1622,17 +1768,17 @@ button:focus-visible { outline: none; }
   <div class="note" role="status" hidden></div>
   <div class="rows" role="group"></div>
   <div class="hr"></div>
-  <button role="menuitem" data-act="window"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="part"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3.5 2.5v11M12.5 2.5v11M3.5 8h9M6 6l-2.5 2L6 10M10 6l2.5 2L10 10"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="subs" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M4.5 8h3M9 8h2.5M4.5 10.5h7"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="thumb" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.5" cy="6.3" r="1.1"/><path d="M2.5 11.5l3.2-2.8 2.2 1.8 2.8-3 2.8 3"/></svg></span><span></span></button>
-  <div class="hr"></div>
-  <button role="menuitem" data-act="home" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M9 5.5h1.5v1.5"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="hide"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span></span><span class="k">Esc</span></button>
-  <button role="menuitemcheckbox" aria-checked="false" data-act="fullscreen"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></span><span></span><span class="k"></span></button>
-  <button role="menuitem" data-act="never"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/></svg></span><span></span></button>
-  <button role="menuitem" data-act="settings"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span><span></span></button>
-</div>`;
+       <button role="menuitem" hidden data-act="window"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></span><span></span></button>
+      <button role="menuitem" data-act="part"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3.5 2.5v11M12.5 2.5v11M3.5 8h9"/></svg></span><span></span></button>
+      <button role="menuitem" data-act="subs" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M4.5 9.5h3M9 9.5h2.5M4.5 7h5"/></svg></span><span></span></button>
+      <div class="hr" hidden></div>
+      <button role="menuitem" data-act="home" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M9.5 4.5h2v2"/></svg></span><span></span></button>
+      <button role="menuitem" hidden data-act="hide"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M5.5 8h5"/></svg></span><span></span></button>
+      <button role="menuitemcheckbox" hidden aria-checked="false" data-act="fullscreen"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></span><span></span><span class="k"></span></button>
+      <button role="menuitem" hidden data-act="never"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 4.2l7.6 7.6"/></svg></span><span></span></button>
+      <button role="menuitem" hidden data-act="settings"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9L11 5M5 11l-1.1 1.1"/></svg></span><span></span></button>
+    </div>`;
+
   const $ = (sel) => shadow.querySelector(sel);
   const pill = $(".pill");
   const grip = $(".grip");
@@ -1651,8 +1797,10 @@ button:focus-visible { outline: none; }
   const filters = $(".filters");
   const item = (act) => menu.querySelector(`[data-act="${act}"]`);
   const dir = ext.i18n.getMessage("@@bidi_dir") || "ltr";
-  for (const el of [pill, menu, tip]) el.dir = dir;
+  for (const el of [pill, menu, tip]) el.dir = el === menu ? "ltr" : dir;
   const idleLabel = t("video_download");
+  $(".icon .logo").src = LOGO;
+  $(".mh img").src = LOGO;
   more.title = t("video_more");
   more.setAttribute("aria-label", t("video_more"));
   closeX.title = t("video_hide_here");
@@ -1661,7 +1809,7 @@ button:focus-visible { outline: none; }
   item("window").lastElementChild.textContent = t("video_all_qualities");
   item("part").lastElementChild.textContent = t("video_part");
   item("subs").lastElementChild.textContent = t("video_subs_only");
-  item("thumb").lastElementChild.textContent = t("video_thumb_only");
+  item("part").before(item("subs"));
   item("home").lastElementChild.textContent = t("video_home");
   item("hide").children[1].textContent = t("video_hide_here");
   item("fullscreen").children[1].textContent = t("popup_video_hide_fullscreen");
@@ -1812,10 +1960,9 @@ button:focus-visible { outline: none; }
   }
   // What the button sends for a video, and its look-up's key: what it plays (its blob:) when
   // nothing names it (#1092: what the tab played for it may still be offered), else the page (the
-  // stream it wrote for it, read as the look-up starts). Beside other players of the page, what it
-  // plays too: a post's video and the one it quotes have one page (#3244).
+  // stream it wrote for it, read as the look-up starts).
   const lookKey = (d) =>
-    d.url === null ? (d.blob ? `played ${d.blob}` : d.page ? `page ${location.href}` : null) : `${d.url} ${d.src}${d.beside ? ` ${d.blob}` : ""}`;
+    d.url === null ? (d.blob ? `played ${d.blob}` : d.page ? `page ${location.href}` : null) : `${d.url} ${d.src}`;
   // What download sends for the video now ({v, d, key}), kept a moment (the DOM walk is not free).
   let current = null;
   function describeNow(v) {
@@ -1879,7 +2026,7 @@ button:focus-visible { outline: none; }
   // A look-up worth keeping: one under way, or one that found the video (and wasn't picked from:
   // the app forgets a look-up once a quality is taken from it).
   const usable = (l) =>
-    Boolean(l) && !l.picked && (l.state === "pending" || l.state === "ready" || Date.now() - l.at < LOOK_RETRY_MS);
+    Boolean(l) && !l.picked && (["pending", "ready", "failed", "late", "list"].includes(l.state) || Date.now() - l.at < LOOK_RETRY_MS);
 
   // Starts the look-up of what the button sends for `c` (none for a plain file, a protected video
   // or one nothing names), unless one is kept. `l.done` resolves once it ended. `byUser`: the user's
@@ -1890,7 +2037,7 @@ button:focus-visible { outline: none; }
     const kept = looks.get(c.key);
     // A hover finishing after a pick must leave the handoff alone; a new click may refresh it.
     if (kept?.picked && !byUser) return kept;
-    if (usable(kept) && !(byUser && kept.state === "busy")) return kept;
+    if (usable(kept) && !(byUser && kept.state !== "ready" && kept.state !== "pending")) return kept;
     // Nothing names it and it plays nothing yet: the stream its page wrote for it; none, nothing
     // to look up.
     const page = c.d.url === null && !c.d.blob && c.d.page ? pageStream() : "";
@@ -1902,9 +2049,10 @@ button:focus-visible { outline: none; }
       title: (og || document.title || "").trim(),
       url: c.d.url,
       at: c.d.at,
-      over: playedFacts(c.v),
       ...(c.d.embed ? { embed: true } : {}),
       ...(domSubs.length ? { subs: domSubs } : {}),
+      // The app forgets a look-up once picked from: the background's copy of it is stale.
+      ...(refreshKeys.delete(c.key) || kept?.picked ? { refresh: true } : {}),
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
     looks.set(c.key, l);
@@ -2102,7 +2250,11 @@ button:focus-visible { outline: none; }
     const look = lookOf(c);
     const state = status ? status.state : c && c.d.drm ? "drm" : look && look.state === "pending" ? "looking" : "ready";
     pill.dataset.state = state;
-    let text = idleLabel;
+    // Green: the qualities arrived. Blue: catching the stream (or yt-dlp failed, or the player
+    // has a file of its own). Else red.
+    pill.dataset.color = look && look.choices && look.choices.length ? "green"
+      : (look && ["pending", "failed", "late"].includes(look.state)) || (video && /^https?:/i.test(video.currentSrc || "")) ? "blue" : "red";
+    let text = "Download";
     let small = "";
     let buttons = [];
     if (state === "drm") {
@@ -2118,10 +2270,11 @@ button:focus-visible { outline: none; }
     // Its skeleton from the moment its look-up is set to start (LOOK_DELAY_MS on): the button
     // has its width as it appears, rather than growing under a pointer on its way to the grip.
     const quality = state === "ready" || state === "looking"
-      ? chipFor(look, t) || (!look && video && lookingFor === video ? { skeleton: true } : null)
+      ? chipFor(look, t, locked) || (!look && video && lookingFor === video ? { skeleton: true } : null)
       : null;
     chip.className = `chip${quality && quality.skeleton ? " skel" : ""}${quality && quality.hd ? " hd" : ""}`;
     chip.textContent = quality && quality.text ? quality.text : "";
+    chip.hidden = true; // the button says only "Download"
     acts.replaceChildren(
       ...buttons.map(([name, words]) => {
         const b = document.createElement("button");
@@ -2138,7 +2291,7 @@ button:focus-visible { outline: none; }
     pill.classList.toggle("acting", buttons.length > 0);
     if (bare && menuOpen) closeMenu();
     go.setAttribute("aria-label", [text, small.replace(/^· /, ""), quality && quality.text].filter(Boolean).join(", "));
-    $(".tip .what").textContent = bare ? [text, small].filter(Boolean).join(" ") : tipFor(look, t, lang);
+    $(".tip .what").textContent = bare ? [text, small].filter(Boolean).join(" ") : tipFor(look, t, lang, locked);
     // Its width with its words: compact or not follows from it and the video's.
     measureFullWidth();
     if (video) position();
@@ -2516,27 +2669,10 @@ button:focus-visible { outline: none; }
   // kept the button jumping from under the pointer. Mirrored for right to left.
   const CORNERS = rtl ? [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] : [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }];
   const ORDER = [HOME, UNDER, INSIDE, ...CORNERS];
-  function spot(r, w, h) {
-    if (chosen) return place;
-    // Still while its menu is open: the player's own controls come and go as the pointer moves
-    // over the video, and the menu's rows would move away from under it.
-    if (menuOpen && auto.v === video && auto.at) return auto.at;
-    const now = Date.now();
-    const same = auto.v === video;
-    if (same && now - auto.t < AUTO_MS) return auto.at;
-    const from = same ? Math.max(0, ORDER.indexOf(auto.at)) : 0;
-    let at = same ? auto.at : INSIDE;
-    for (const c of ORDER.slice(from)) {
-      const p = spotAt(r, w, h, c, INSET, GAP, view());
-      if (c.out && !p.out) continue;
-      const b = { left: p.left, top: p.top, right: p.left + w, bottom: p.top + h };
-      if (onControl(b, video, r) || (c.out && takenOutside(b))) continue;
-      at = c;
-      break;
-    }
-    auto = { v: video, at, t: now };
-    return at;
+    function spot() {
+    return chosen ? place : HOME;
   }
+
 
   // The window's size: where a spot outside the player must fit.
   const view = () => ({ width: innerWidth, height: innerHeight });
@@ -2565,25 +2701,20 @@ button:focus-visible { outline: none; }
       placeTip(pinned.left, w);
       return;
     }
-    // Held for a video gone (#503): where it was, not a corner found anew over what the page
-    // shows there now.
-    const h = pill.offsetHeight || 30;
-    const at = dragging ? dragging.at : held && !chosen ? held.at : spot(r, w, h);
-    const p = spotAt(r, w, h, at, INSET, GAP, view());
-    const left = p.left;
-    // Over the part of the video on screen: one scrolled half out keeps its button in view.
-    // Outside the player it is where it fits (spotAt).
-    const visTop = Math.max(r.top, 0) + INSET;
-    const visBottom = Math.min(r.bottom, innerHeight) - INSET - h;
-    const top = p.out ? p.top : Math.min(Math.max(p.top, visTop), Math.max(visTop, visBottom));
-    root.style.setProperty("transform", `translate(${Math.round(left)}px, ${Math.round(top)}px)`, "important");
-    // Its end against the edge it was put at: the right one, or (outside, at the player's left)
-    // its own end.
-    const edge = edgeOf(at);
-    pinned = { v: video, left, top, w, end: p.out && (edge === "left" || edge === "right") ? edge === "left" : at.x > 0.5 };
+    const h = pill.offsetHeight || 26;
+    // Scrolled wholly out of the window: unseen until it comes back.
+    const off = !dragging && (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth);
+    root.style.setProperty("visibility", off ? "hidden" : "visible", "important");
+    // Home: its bottom on the video's top edge, right ends flush. Anywhere else: where the user
+    // left it, relative to that. Only the window's edges limit it.
+    const at = dragging && dragging.moved ? dragging.at : chosen ? place : { dx: 0, dy: 0 };
+    const clamp = (v, max) => Math.min(Math.max(v, 0), Math.max(0, max));
+    const left = clamp(r.right - w + at.dx, document.documentElement.clientWidth - w);
+    const top = clamp(r.top - h + at.dy, innerHeight - h);
+    root.style.setProperty("transform", `translate(${left}px, ${top}px)`, "important");
+    pinned = { v: video, left, top, w, end: true };
     if (menuOpen) placeMenu(top, left, w);
     placeTip(left, w);
-    if (dragging && dragging.moved) drawGuide(r, w, h, left, top);
   }
 
   // Which of its sides is nearer the video's middle: its menu and its tip line up with that one.
@@ -2596,12 +2727,11 @@ button:focus-visible { outline: none; }
   // window either way: where neither side has room for it whole, its list of qualities is made
   // shorter (it scrolls) on the side with more room (menuFit).
   function placeMenu(top, left, w) {
-    const gap = (pill.offsetHeight || 30) + 6;
-    const full = Math.min(rows.scrollHeight, 300, innerHeight * 0.45);
-    const fit = menuFit(top, menu.offsetHeight, rows.offsetHeight, full, innerHeight, gap);
-    const list = fit.list === null ? "" : `${fit.list}px`;
-    if (rows.style.maxHeight !== list) rows.style.maxHeight = list;
-    menu.style.top = `${fit.top}px`;
+    const gap = (pill.offsetHeight || 26) + 4;
+    const h = menu.offsetHeight;
+    let y = gap;
+    if (top + gap + h > innerHeight) y = top - 4 - h >= 0 ? -4 - h : Math.max(-top, innerHeight - h - top);
+    menu.style.top = `${y}px`;
     menu.style.left = towardEnd(left, w) ? `${w - menu.offsetWidth}px` : "0";
   }
 
@@ -2673,33 +2803,17 @@ button:focus-visible { outline: none; }
   // before these). A drop's spot is marked `exact`: read back (this tab's own write, a reload) it
   // stays where it was dropped instead of being snapped again by the share. Anything else kept
   // counts as 0.
-  function snap(at, roomX, roomY) {
+  function snap(at) {
     const n = (v) => Math.min(1, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
-    const free = { x: n(at && at.x), y: n(at && at.y), out: Boolean(at && at.out), side: at && at.side };
-    const hasRoom = Number.isFinite(roomX) && Number.isFinite(roomY) && roomX > 0 && roomY > 0;
-    const exact = hasRoom || Boolean(at && at.exact);
-    if (!free.out) {
-      const interior =
-        Boolean(at && at.free) ||
-        (hasRoom && Math.min(free.x * roomX, (1 - free.x) * roomX, free.y * roomY, (1 - free.y) * roomY) > 20);
-      if (interior) return { x: free.x, y: free.y, free: true };
-    }
-    const edge = edgeOf(free);
-    // Into the corner or the middle from this close, in pixels: a share of the player's width
-    // was over 100 px on a wide one, so a short drag along its edge went back where it started.
-    const SNAP_PX = 12;
-    const within = (room, share) => (Number.isFinite(room) && room > 0 ? Math.min(share, SNAP_PX / room) : share);
-    const along = edge === "left" || edge === "right" ? roomY : roomX;
-    const end = within(along, 0.08);
-    const mid = within(along, 0.06);
-    const c = (v) => (at && at.exact ? v : v < end ? 0 : v > 1 - end ? 1 : Math.abs(v - 0.5) < mid ? 0.5 : v);
-    const out = { ...(free.out && edge === free.side ? { out: true, side: edge } : {}), ...(exact ? { exact: true } : {}) };
-    if (edge === "left") return { x: 0, y: c(free.y), ...out };
-    if (edge === "right") return { x: 1, y: c(free.y), ...out };
-    if (edge === "top") return { x: c(free.x), y: 0, ...out };
-    return { x: c(free.x), y: 1, ...out };
+    return {
+      x: n(at && at.x),
+      y: n(at && at.y),
+      out: Boolean(at && at.out),
+      side: at && at.side,
+      free: true,
+      exact: true
+    };
   }
-
   // Where the button's corner goes for a spot, over the video's rectangle `r` (the button `w` by
   // `h`): `inset` inside its edges, or outside it, `gap` from its side. Outside only where it fits
   // in the window (`view`): a player as wide as the window, at its top or in full screen keeps it
@@ -2816,14 +2930,6 @@ button:focus-visible { outline: none; }
     root.removeAttribute("popover");
   }
 
-  // The logo, loaded as the button first shows, never before: a frame's document is loaded once
-  // more when a picture in it is, also one no page shows. A site that sends a form into an empty
-  // frame it made took that for its server's answer and removed the frame, the form with it: its
-  // login button did nothing (#3638).
-  function wearLogo() {
-    for (const img of shadow.querySelectorAll("img")) if (!img.src) img.src = LOGO;
-  }
-
   function show(v) {
     // Cut off from the extension (updated or removed) and still running (Firefox may leave such
     // a copy going in its own world beside the new one): it goes instead of showing (#336).
@@ -2844,7 +2950,6 @@ button:focus-visible { outline: none; }
     lastOver = Date.now();
     pill.classList.remove("faint");
     clearTimeout(hideTimer);
-    wearLogo();
     root.style.setProperty("display", "block", "important");
     if (appearing) wearScheme(v);
     const c = describeNow(v);
@@ -2907,8 +3012,6 @@ button:focus-visible { outline: none; }
       // its look-up starts (pageStream), not here: this runs as the button follows the pointer.
       page: !embed && !file && !/^blob:/i.test(m.currentSrc || ""),
       ...(embed ? { embed: true } : {}),
-      // Named by the page alone, and not its only player (#3244).
-      ...(!file && !embed && url === location.href && !playedFacts(v).alone ? { beside: true } : {}),
       url,
       // The middle of the video: where the background asks the page's own player what it plays.
       at: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
@@ -3010,6 +3113,9 @@ button:focus-visible { outline: none; }
       const was = size;
       const wasScale = scale;
       size = sizeMode(r);
+      const wasLocked = locked;
+      locked = lockOf(r);
+      if (locked !== wasLocked && video) render();
       scale = scaleFactor(r);
       if (scale !== wasScale) {
         pill.style.setProperty("--s", String(scale));
@@ -3026,8 +3132,8 @@ button:focus-visible { outline: none; }
         placed = true;
         try {
           const { positions, videoFilters } = await ext.storage.local.get({ positions: {}, videoFilters: {} });
-          if (positions && positions[host]) {
-            place = snap(positions[host]);
+          if (positions && offsetOf(positions[host])) {
+            place = offsetOf(positions[host]);
             chosen = true;
           }
           filter = cleanFilter(videoFilters && videoFilters[host]);
@@ -3121,6 +3227,11 @@ button:focus-visible { outline: none; }
       // The post a video in a feed sits in, which can't be looked up from here (#689): opening
       // the post is the user's step ("Open post"; the menu's "All qualities…" still has the window).
       if (a.act !== "offer" && l.post && l.state === "failed") return showFlash({ kind: "warn", text: t("video_open_post") }, l);
+      // yt-dlp failed, took too long or MDM is busy: said on the button, with Retry.
+      if (a.act !== "offer" && ["failed", "late", "busy", "pending"].includes(l.state)) {
+        const why = l.state === "pending" ? t("video_too_long") : a.text || t("video_failed_lookup");
+        return failStatus(why, { row: null, toWindow: false }, true);
+      }
       if (a.act !== "offer") return await useWindow(playedJob(j, l));
       // Subtitles only (#2731): the video's subtitles alone, as the window's choice saves them;
       // only from a look-up whose app said it can (an older MDM's never does).
@@ -3128,13 +3239,8 @@ button:focus-visible { outline: none; }
         if (!subsOnlyOffered(l)) return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
         return await pick(j, l, SUBS_ONLY_CHOICE, true);
       }
-      // Thumbnail only (#3524): the video's picture alone, the same way.
-      if (row && row.thumbOnly) {
-        if (!thumbOnlyOffered(l)) return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
-        return await pick(j, l, THUMB_ONLY_CHOICE, false, true);
-      }
       const choices = l.choices;
-      const i = row ? row.choice : choices.indexOf(bestOf(l));
+      const i = row ? row.choice : choices.indexOf(bestOf(l, locked));
       if (!Number.isInteger(i) || i < 0 || i >= Math.min(choices.length, 100)) return setStatus({ state: "err", text: t("video_no_answer") });
       return await pick(j, l, i);
     } finally {
@@ -3152,8 +3258,6 @@ button:focus-visible { outline: none; }
   // The place a Subtitles only pick names (#2731, mdm_ipc::SUBS_ONLY_CHOICE): beyond every menu's
   // list, so an MDM that doesn't know `subsOnly` refuses it rather than download a quality.
   const SUBS_ONLY_CHOICE = 1048576;
-  // The same for a Thumbnail only pick (#3524, mdm_ipc::THUMB_ONLY_CHOICE).
-  const THUMB_ONLY_CHOICE = 1048577;
 
   // The menu's "Subtitles only" (#2731): once the look-up found subtitles to save alone, as the
   // app says (`subs_only`; an older app never says so, and before the look-up ends it isn't
@@ -3162,25 +3266,16 @@ button:focus-visible { outline: none; }
     return Boolean(look && look.state === "ready" && look.subs_only === true && look.token && !look.file);
   }
 
-  // The menu's "Thumbnail only" (#3524): once the look-up found a picture of the video, as the app
-  // says (`thumb_only`), under the same conditions.
-  function thumbOnlyOffered(look) {
-    return Boolean(look && look.state === "ready" && look.thumb_only === true && look.token && !look.file);
-  }
-
   // A quality the look-up offered: MDM downloads it without opening the browser's window.
   // `subsOnly` (#2731): the video's subtitles alone instead, in the language picked among the
   // menu's subtitles, else the one MDM picks (the interface's, the video's own, the first).
-  // `thumbOnly` (#3524): its picture alone.
-  async function pick(j, l, i, subsOnly = false, thumbOnly = false) {
-    if (thumbOnly ? !thumbOnlyOffered(l) : subsOnly ? !subsOnlyOffered(l) : !l.token || l.picked || !(i >= 0 && i < Math.min(l.choices.length, 100))) return;
+  async function pick(j, l, i, subsOnly = false) {
+    if (subsOnly ? !subsOnlyOffered(l) : !l.token || l.picked || !(i >= 0 && i < Math.min(l.choices.length, 100))) return;
     if (l.picked) return;
     l.picked = true;
     // A chip's choice only to an app that showed them (`subs_only`, fillFilters).
     const subs = l.subs_only === true && Array.isArray(l.subtitles) && l.subtitles.length;
-    const subMsg = thumbOnly
-      ? { type: "video-pick", token: l.token, choice: i, thumbOnly: true }
-      : subsOnly
+    const subMsg = subsOnly
       ? { type: "video-pick", token: l.token, choice: i, subsOnly: true, ...(subs && subPick ? { subLang: subPick, ...(subPickAuto ? { subAuto: true } : {}) } : {}) }
       : subs && subPick !== undefined
         ? { type: "video-pick", token: l.token, choice: i, subLang: subPick, ...(subPick && subPickAuto ? { subAuto: true } : {}) }
@@ -3188,7 +3283,7 @@ button:focus-visible { outline: none; }
     const reply = await within(send(subMsg), LOOKUP_MS);
     if (!reply || reply.late || (reply.ok === false && !reply.lookup && !reply.gone)) {
       l.picked = false;
-      return setStatus({ state: "err", text: t("video_no_answer") });
+      return failStatus(t("video_no_answer"), { row: j.row, toWindow: false });
     }
     if (reply.fallback) {
       l.picked = false;
@@ -3196,14 +3291,20 @@ button:focus-visible { outline: none; }
     }
     const s = replyState(reply);
     if (!s) { l.picked = false; return endStatus(true); }
+    // The app forgot the look-up (kept too long, or restarted).
+    if (s.state === "gone") {
+      if (!j.row) return failStatus(t("video_choice_expired"), { row: null, toWindow: false });
+      startLook({ v: j.video, d: describeNow(j.video).d, key: describeNow(j.video).key }, true);
+      return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
+    }
     const a = lookupAction(s, t, true);
     if (a.act === "flash") {
       if (s.state === "busy") l.picked = false;
-      return showFlash(a, l, thumbOnly ? t("video_thumb_only") : subsOnly ? t("video_subs_only") : qualityName(l.choices[i], t));
+      return showFlash(a, l, subsOnly ? t("video_subs_only") : qualityName(l.choices[i], t));
     }
     if (s.state === "busy") {
       l.picked = false;
-      return setStatus({ state: "warn", text: t("video_busy") }, 9000);
+      return failStatus(t("video_busy"), { row: j.row, toWindow: false });
     }
     return await useWindow(playedJob(j, l));
   }
@@ -3236,7 +3337,7 @@ button:focus-visible { outline: none; }
   async function useWindow(j, { direct = false, words = "" } = {}) {
     if (!firstWindow(j)) return;
     // Where the video is now, for the background to ask the page's player there.
-    const r = await send({ type: "video", ...j.asked, over: playedFacts(j.video), ...(direct ? { direct: true } : {}), at: middle(j.video, j.asked.at) });
+    const r = await send({ type: "video", ...j.asked, ...(direct ? { direct: true } : {}), at: middle(j.video, j.asked.at) });
     if (r.gone) return;
     if (r.ok) {
       lastShow = r.show || "";
@@ -3247,7 +3348,12 @@ button:focus-visible { outline: none; }
     if (r.why === "options") return offStatus();
     if (r.why === "unnamed" || r.why === "feed") return showFlash({ kind: "warn", text: t(r.why === "unnamed" ? "video_unnamed" : "video_open_post") }, null);
     // MDM isn't there or didn't start: red, with the way to get it and another try.
-    setStatus({ state: "err", text: t("video_no_answer"), acts: [["get", t("video_get_mdm")], ["retry", t("video_retry")]], again: { row: j.row, toWindow: j.toWindow } }, 9000);
+    setStatus({ state: "err", text: t("video_no_answer"), acts: [["get", t("video_get_mdm")], ["retry", t("video_retry")]], again: { row: j.row, toWindow: j.toWindow } });
+  }
+
+  // An error: stays (no timer) until retried or the button goes to another video.
+  function failStatus(text, again, window = false) {
+    setStatus({ state: "err", text, again, acts: [["retry", t("video_retry")], ...(window ? [["window", t("video_open_mdm")]] : [])] });
   }
 
   // A status's buttons: "Show", "Open post", "Get MDM", "Retry", "Turn on". Only the user's own.
@@ -3267,7 +3373,19 @@ button:focus-visible { outline: none; }
       send({ type: "get-mdm" });
     } else if (name === "retry") {
       endStatus(true);
+      // A new look-up, without reloading the page.
+      if (video && !(s.again && s.again.row)) {
+        const c = describeNow(video);
+        const l = lookOf(c);
+        if (l && !l.file && !(l.state === "ready" && !l.picked)) {
+          looks.delete(c.key);
+          refreshKeys.add(c.key);
+        }
+      }
       download(s.again && s.again.row, Boolean(s.again && s.again.toWindow));
+    } else if (name === "window") {
+      endStatus(true);
+      download(null, true);
     } else if (name === "on") {
       never = false;
       allowed = null;
@@ -3291,7 +3409,6 @@ button:focus-visible { outline: none; }
     }
     const look = lookOf(c);
     item("subs").hidden = !subsOnlyOffered(look);
-    item("thumb").hidden = !thumbOnlyOffered(look);
     const site = host.replace(/^www\./, "");
     $(".mh .t").textContent = String((look && look.title) || document.title || "").slice(0, 200);
     $(".mh .s").textContent = headerLine("", video && mediaOf(video).duration, site);
@@ -3318,8 +3435,7 @@ button:focus-visible { outline: none; }
       // The site's filter (#1735): its chips, and only the qualities it keeps.
       const m = menuLines(look);
       fillFilters(m.kept, look);
-      rows.append(topRow(m.top, { choice: m.choice }));
-      let n = 0;
+            let n = 0;
       for (const { kind, words, shown } of m.sections) {
         const cap = document.createElement("div");
         cap.className = "cap";
@@ -3348,11 +3464,21 @@ button:focus-visible { outline: none; }
     const choices = look.choices.slice(0, 100);
     const kept = filterChoices(choices, filter);
     const keep = new Set(kept.keep);
-    const top = bestOf({ state: "ready", choices: kept.keep.map((i) => choices[i]) }) || bestOf(look);
+    const top = bestOf({ state: "ready", choices: kept.keep.map((i) => choices[i]) }, locked) || bestOf(look, locked);
     const groups = groupChoices(choices, 100);
     const sections = [];
     for (const [kind, words] of SECTIONS) {
-      const shown = groups[kind].filter((i) => keep.has(i));
+      const seen = new Set();
+      const shown = groups[kind]
+        .filter((i) => keep.has(i))
+        .sort((a, b) => (Number(choices[b].height) || 0) - (Number(choices[a].height) || 0)
+          || (Number(choices[b].size) || 0) - (Number(choices[a].size) || 0)
+          || (Number(choices[b].kbps) || 0) - (Number(choices[a].kbps) || 0))
+        .filter((i) => {
+          const c = choices[i];
+          const key = JSON.stringify([c.label, c.height, c.ext, c.codec, c.fps, c.kbps, c.range, c.size]);
+          return !seen.has(key) && Boolean(seen.add(key));
+        });
       if (shown.length) sections.push({ kind, words: t(words), shown });
     }
     return { choices, kept, top, choice: choices.indexOf(top), sections };
@@ -3367,7 +3493,7 @@ button:focus-visible { outline: none; }
     const any = (list) => (list.length ? [["", t("video_filter_all")], ...list.map((x) => [x, x])] : []);
     const words = { all: "video_filter_all", video: "video_tab_video", silent: "video_filter_silent", audio: "video_filter_audio" };
     return [
-      group("kind", t("video_filter_kind"), f.kinds.map((k) => [k, t(words[k])]), false),
+      group("kind", t("video_filter_kind"), f.kinds.map((k) => [k, { all: "All", video: "Video", silent: "Video only", audio: "Audio" }[k]]), false),
       group("type", t("video_filter_type"), any(f.types), true),
       group("codec", t("video_filter_codec"), any(f.codecs), true),
     ].filter(Boolean);
@@ -3382,6 +3508,7 @@ button:focus-visible { outline: none; }
       g.className = "fg";
       g.setAttribute("role", "group");
       g.setAttribute("aria-label", label);
+      g.dataset.dim = dim;
       if (named) g.append(span("fl", label));
       for (const { value, words, on } of chips) {
         const b = document.createElement("button");
@@ -3428,6 +3555,7 @@ button:focus-visible { outline: none; }
       }
       made.push(g);
     }
+    filters.dataset.kind = f.kind;
     filters.replaceChildren(...made);
     filters.hidden = !made.length;
   }
@@ -3515,7 +3643,7 @@ button:focus-visible { outline: none; }
     // tip, as a long language's "Download best" leaves little room.
     const what = c ? qualityWords(c, t, true) : "";
     if (c) b.title = qualityWords(c, t);
-    b.append(mi, span("lead", t("video_download_best")), span("f", what), span("z", c ? choiceSize(c, lang) : ""));
+    b.append(mi, span("lead", "Download"), span("f", what), span("z", c ? choiceSize(c, lang) : ""));
     return b;
   }
   const arrowIcon = $(".tpl svg");
@@ -3537,7 +3665,7 @@ button:focus-visible { outline: none; }
   }
 
   // The menu's items the arrows go through.
-  const menuItems = () => [...menu.querySelectorAll("button")].filter((b) => !b.hidden);
+  const menuItems = () => [...menu.querySelectorAll("button")].filter((b) => !b.hidden && b.getClientRects().length);
   function focusItem(b) {
     if (!b) return;
     b.focus();
@@ -3600,7 +3728,6 @@ button:focus-visible { outline: none; }
     // #1662: the app's window with Part ticked, From where the video is now.
     if (act === "part") return download(null, true, partFrom(mediaOf(video)));
     if (act === "subs") return download({ subsOnly: true, token: (lookOf(video ? describeNow(video) : null) || {}).token || "" });
-    if (act === "thumb") return download({ thumbOnly: true, token: (lookOf(video ? describeNow(video) : null) || {}).token || "" });
     if (act === "fullscreen") {
       hideFullscreen = !hideFullscreen;
       syncFullscreenItem();
@@ -3677,10 +3804,6 @@ button:focus-visible { outline: none; }
       more.focus();
       e.preventDefault();
       e.stopPropagation();
-    } else if (e.key === "Escape" && focused && pill.contains(focused)) {
-      hideHere();
-      e.preventDefault();
-      e.stopPropagation();
     } else if (inMenu && focused !== menu && (e.key === "Enter" || e.key === " ")) {
       // The focused item, whatever the browser does with a key on a button.
       runItem(focused);
@@ -3700,8 +3823,8 @@ button:focus-visible { outline: none; }
 
   // Its grip moves it (#2635); its main part only downloads (a click, a tap, Enter or Space).
   // Only the user's own presses, clicks and keys (never events a page script makes up).
-  grip.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !video || dragging || !e.isTrusted) return;
+  pill.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !video || (dragging && dragging.moved) || !e.isTrusted) return;
     tipOff();
     // Where in the button it was taken (wherever it is: over the player, outside it, or moved up
     // into the part of the video on screen).
@@ -3712,31 +3835,50 @@ button:focus-visible { outline: none; }
       startY: e.clientY,
       dx: e.clientX - box.left,
       dy: e.clientY - box.top,
-      at: chosen ? place : auto.at || place,
+      at: null,
       moved: false,
     };
-    grip.setPointerCapture(e.pointerId);
+    // On the window, so a fast pointer that leaves the button doesn't drop the drag.
+    addEventListener("pointermove", dragMove, true);
+    addEventListener("pointerup", endDrag, true);
+    addEventListener("pointercancel", endDrag, true);
     e.preventDefault();
   });
-  // The button under the pointer at `e` (where the pointer is, less where in the button it was
-  // taken).
+  // The button under the pointer at `e`, kept as an offset from its home on the video.
   const follow = (e) => {
     const { r, w, h } = rects();
-    dragging.at = dragAt(r, w, h, e.clientX - dragging.dx, e.clientY - dragging.dy, INSET);
+    const clamp = (v, max) => Math.min(Math.max(v, 0), Math.max(0, max));
+    const left = clamp(e.clientX - dragging.dx, document.documentElement.clientWidth - w);
+    const top = clamp(e.clientY - dragging.dy, innerHeight - h);
+    dragging.at = { dx: left - (r.right - w), dy: top - (r.top - h) };
     position();
   };
-  // At most one move per frame, the pointer's last: a pointer sends more moves than frames, and
-  // each one measured the page again (slow on a page as big as YouTube's), so the button fell
-  // behind the pointer.
-  grip.addEventListener("pointermove", (e) => {
+  // The click that ends a drag must not download or open the menu.
+  let droppedAt = 0;
+  pill.addEventListener("click", (e) => {
+    if (Date.now() - droppedAt < 100 && e.detail) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  // At most one move per frame, the pointer's last.
+  function dragMove(e) {
     if (!dragging || e.pointerId !== dragging.id) return;
     if (!dragging.moved && Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY) < DRAG_PX) return;
+    dragging.last = { clientX: e.clientX, clientY: e.clientY };
     if (!dragging.moved) {
       dragging.moved = true;
+      try {
+        pill.setPointerCapture(e.pointerId);
+      } catch {
+        // The window's listeners still follow it.
+      }
       closeMenu();
+      tipOff();
       pill.classList.add("dragging");
+      follow(e);
+      return;
     }
-    dragging.last = { clientX: e.clientX, clientY: e.clientY };
     if (!dragging.frame) {
       dragging.frame = requestAnimationFrame(() => {
         if (!dragging || !dragging.last) return;
@@ -3744,28 +3886,27 @@ button:focus-visible { outline: none; }
         follow(dragging.last);
       });
     }
-  });
-  const endDrag = (e) => {
+  }
+  function endDrag(e) {
     if (!dragging || e.pointerId !== dragging.id) return;
+    removeEventListener("pointermove", dragMove, true);
+    removeEventListener("pointerup", endDrag, true);
+    removeEventListener("pointercancel", endDrag, true);
     if (dragging.frame) cancelAnimationFrame(dragging.frame);
     // Dropped where the pointer let go, not where the last frame had it.
     if (dragging.moved && e.type === "pointerup") follow(e);
     const d = dragging;
     dragging = null;
     pill.classList.remove("dragging");
-    guide.classList.remove("on");
-    // Taken and let go without moving: nothing (the grip is no button).
     if (!d.moved) return;
-    const { roomX, roomY } = rects();
-    place = snap(d.at, roomX, roomY);
+    droppedAt = Date.now();
+    place = d.at;
     chosen = true;
-    // It snaps to its spot although the pointer is still on it (#560's pin is for a video
-    // that changes under a still pointer, not for the user's own move).
     pinned = null;
     position();
     lastMove = Date.now();
     remember("positions", place);
-  };
+  }
 
   // Kept for this site in the add-on's own storage (its spot, its menu's filter), the 200 sites
   // used last only; `value` null forgets the site. Not in a private window: it would keep the
@@ -3788,13 +3929,15 @@ button:focus-visible { outline: none; }
       teardown();
     }
   }
-  grip.addEventListener("pointerup", endDrag);
-  grip.addEventListener("pointercancel", endDrag);
-  grip.addEventListener("lostpointercapture", endDrag);
+  grip.addEventListener("dblclick", (e) => {
+    if (e.isTrusted) run("home");
+  });
   // The quality one click gets (a status's own buttons do the rest): a mouse's click, a tap, or
   // Enter / Space on the keyboard.
   go.addEventListener("click", (e) => {
-    if (e.isTrusted && !pill.classList.contains("bare")) download();
+    if (!e.isTrusted || pill.classList.contains("bare")) return;
+    e.stopPropagation();
+    download(null, false);
   });
 
   // ---- wiring -----------------------------------------------------------------------------------
@@ -3898,7 +4041,7 @@ button:focus-visible { outline: none; }
     const words = (q) => ({ words: qualityWords(q, t, true), tip: qualityWords(q, t), size: choiceSize(q, lang) });
     if (c.d.drm) return { ...base, state: "say", text: t("video_drm") };
     if (!look) return { ...base, state: "none" };
-    if (look.file) return { ...base, state: "file", lead: t("video_download_best"), top: words(bestOf(look)) };
+    if (look.file) return { ...base, state: "file", lead: "Download", top: words(bestOf(look)) };
     if (look.state === "pending") return { ...base, state: "pending", text: t("video_looking") };
     if (look.state === "ready" && Array.isArray(look.choices) && look.choices.length && !look.picked) {
       const m = menuLines(look);
@@ -3908,7 +4051,7 @@ button:focus-visible { outline: none; }
         state: "ready",
         token: look.token || "",
         filters: filterGroups(m.kept),
-        lead: t("video_download_best"),
+        lead: "Download",
         top: { choice: m.choice, ...words(m.top) },
         best: t("video_best"),
         sections: m.sections.map(({ kind, words: caption, shown }) => ({
@@ -3969,6 +4112,9 @@ button:focus-visible { outline: none; }
     systemScheme.removeEventListener?.("change", rescheme);
     for (const id of schemeTimers) clearTimeout(id);
     removeEventListener("pointermove", onMove, true);
+    removeEventListener("pointermove", dragMove, true);
+    removeEventListener("pointerup", endDrag, true);
+    removeEventListener("pointercancel", endDrag, true);
     if (isDriveFrame) removeEventListener("pointermove", onFrameMove, true);
     if (isDriveViewer) ext.runtime?.onMessage?.removeListener(onDriveFramePointer);
     if (isSubframe) ext.runtime?.onMessage?.removeListener(onTopFullscreen);
@@ -3979,6 +4125,7 @@ button:focus-visible { outline: none; }
     removeEventListener("keydown", onKey, true);
     removeEventListener("loadstart", onLoadStart, true);
     removeEventListener("blur", onBlur);
+    removeEventListener("scroll", onScroll, true);
     root.remove();
     never = true;
     allowed = false;
@@ -4042,7 +4189,11 @@ button:focus-visible { outline: none; }
     }
   });
   function onBlur() {
-    hide();
+    tipOff();
+  }
+  // Scrolling: it follows its video even with the pointer on it.
+  function onScroll() {
+    pinned = null;
   }
 
   // The page's events, followed from the first moment (this script runs as the page starts): a
@@ -4057,6 +4208,7 @@ button:focus-visible { outline: none; }
     addEventListener("keydown", onKey, true);
     addEventListener("loadstart", onLoadStart, true);
     addEventListener("blur", onBlur);
+    addEventListener("scroll", onScroll, { capture: true, passive: true });
     for (const ev of FULLSCREEN_EVENTS) document.addEventListener(ev, onFullscreenChange);
   }
   listen();
@@ -4070,4 +4222,19 @@ button:focus-visible { outline: none; }
         })
       : { disconnect() {} };
   rewritten.observe?.(document, { childList: true });
+    // نمایش خودکار دکمه روی تامنیل ویدیو بدون نیاز به زدن Play یا حرکت موس
+  let autoScanUrl = "";
+  setInterval(() => {
+    if (dragging || never || menuOpen || (allowed === false && answered())) return;
+    if (location.href !== autoScanUrl) {
+      autoScanUrl = location.href;
+      video = null;
+    }
+    if (video && video.isConnected && eligible(video)) return;
+    const v = pageVideo();
+    if (!v || isFeed(v)) return;
+    if (!answered()) return void ask().then(() => allowed && show(v));
+    if (allowed) show(v);
+  }, 1200);
+
 })();
