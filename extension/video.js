@@ -1586,6 +1586,18 @@ button:focus-visible { outline: none; }
 .pill .grip { position: absolute; left: 0; top: 0; bottom: 0; width: calc(9px * var(--s)); }
 .pill.bare .go { padding-inline-start: calc(12px * var(--s)); }
 .pill .spin { border-color: rgba(255,255,255,.3); border-top-color: #fff; }
+
+/* The list: always white with black words; filters, 7 rows that scroll, two fixed items. */
+.menu, .menu.dark { --bg: #fff; --bg2: #fff; --tx: #000; --tx2: #444; --bd: #ccc; --accent: #1b7a26;
+  --err: #c42b1c; --warn: #8a5300; --hov: rgba(0,0,0,.08); --thumb-rest: rgba(0,0,0,.35); --thumb-hover: rgba(0,0,0,.6);
+  background: #fff; color: #000; width: 320px; direction: ltr; }
+.menu .mh, .menu .mh + .hr, .menu .cap { display: none; }
+.menu .rows { max-height: 196px; }
+.menu .rows button { flex: none; }
+.menu [data-act="window"], .menu [data-act="home"], .menu [data-act="hide"], .menu [data-act="fullscreen"],
+.menu [data-act="never"], .menu [data-act="settings"], .menu [data-act="part"] ~ .hr { display: none; }
+.fg[data-dim="type"], .fg[data-dim="codec"] .fl { display: none; }
+.fg[data-dim="codec"] .fc[data-value=""] { visibility: hidden; }
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
   // it (Firefox applies the page's policy to what a content script adds).
@@ -1665,7 +1677,7 @@ button:focus-visible { outline: none; }
   const filters = $(".filters");
   const item = (act) => menu.querySelector(`[data-act="${act}"]`);
   const dir = ext.i18n.getMessage("@@bidi_dir") || "ltr";
-  for (const el of [pill, menu, tip]) el.dir = dir;
+  for (const el of [pill, menu, tip]) el.dir = el === menu ? "ltr" : dir;
   const idleLabel = t("video_download");
   $(".icon .logo").src = LOGO;
   $(".mh img").src = LOGO;
@@ -1677,6 +1689,7 @@ button:focus-visible { outline: none; }
   item("window").lastElementChild.textContent = t("video_all_qualities");
   item("part").lastElementChild.textContent = t("video_part");
   item("subs").lastElementChild.textContent = t("video_subs_only");
+  item("part").before(item("subs"));
   item("home").lastElementChild.textContent = t("video_home");
   item("hide").children[1].textContent = t("video_hide_here");
   item("fullscreen").children[1].textContent = t("popup_video_hide_fullscreen");
@@ -2595,12 +2608,11 @@ button:focus-visible { outline: none; }
   // window either way: where neither side has room for it whole, its list of qualities is made
   // shorter (it scrolls) on the side with more room (menuFit).
   function placeMenu(top, left, w) {
-    const gap = (pill.offsetHeight || 30) + 6;
-    const full = Math.min(rows.scrollHeight, 300, innerHeight * 0.45);
-    const fit = menuFit(top, menu.offsetHeight, rows.offsetHeight, full, innerHeight, gap);
-    const list = fit.list === null ? "" : `${fit.list}px`;
-    if (rows.style.maxHeight !== list) rows.style.maxHeight = list;
-    menu.style.top = `${fit.top}px`;
+    const gap = (pill.offsetHeight || 26) + 4;
+    const h = menu.offsetHeight;
+    let y = gap;
+    if (top + gap + h > innerHeight) y = top - 4 - h >= 0 ? -4 - h : Math.max(-top, innerHeight - h - top);
+    menu.style.top = `${y}px`;
     menu.style.left = towardEnd(left, w) ? `${w - menu.offsetWidth}px` : "0";
   }
 
@@ -3289,8 +3301,7 @@ button:focus-visible { outline: none; }
       // The site's filter (#1735): its chips, and only the qualities it keeps.
       const m = menuLines(look);
       fillFilters(m.kept, look);
-      rows.append(topRow(m.top, { choice: m.choice }));
-      let n = 0;
+            let n = 0;
       for (const { kind, words, shown } of m.sections) {
         const cap = document.createElement("div");
         cap.className = "cap";
@@ -3323,7 +3334,17 @@ button:focus-visible { outline: none; }
     const groups = groupChoices(choices, 100);
     const sections = [];
     for (const [kind, words] of SECTIONS) {
-      const shown = groups[kind].filter((i) => keep.has(i));
+      const seen = new Set();
+      const shown = groups[kind]
+        .filter((i) => keep.has(i))
+        .sort((a, b) => (Number(choices[b].height) || 0) - (Number(choices[a].height) || 0)
+          || (Number(choices[b].size) || 0) - (Number(choices[a].size) || 0)
+          || (Number(choices[b].kbps) || 0) - (Number(choices[a].kbps) || 0))
+        .filter((i) => {
+          const c = choices[i];
+          const key = JSON.stringify([c.label, c.height, c.ext, c.codec, c.fps, c.kbps, c.range, c.size]);
+          return !seen.has(key) && Boolean(seen.add(key));
+        });
       if (shown.length) sections.push({ kind, words: t(words), shown });
     }
     return { choices, kept, top, choice: choices.indexOf(top), sections };
@@ -3338,7 +3359,7 @@ button:focus-visible { outline: none; }
     const any = (list) => (list.length ? [["", t("video_filter_all")], ...list.map((x) => [x, x])] : []);
     const words = { all: "video_filter_all", video: "video_tab_video", silent: "video_filter_silent", audio: "video_filter_audio" };
     return [
-      group("kind", t("video_filter_kind"), f.kinds.map((k) => [k, t(words[k])]), false),
+      group("kind", t("video_filter_kind"), f.kinds.map((k) => [k, { all: "All", video: "Video", silent: "Video only", audio: "Audio" }[k]]), false),
       group("type", t("video_filter_type"), any(f.types), true),
       group("codec", t("video_filter_codec"), any(f.codecs), true),
     ].filter(Boolean);
@@ -3353,6 +3374,7 @@ button:focus-visible { outline: none; }
       g.className = "fg";
       g.setAttribute("role", "group");
       g.setAttribute("aria-label", label);
+      g.dataset.dim = dim;
       if (named) g.append(span("fl", label));
       for (const { value, words, on } of chips) {
         const b = document.createElement("button");
@@ -3508,7 +3530,7 @@ button:focus-visible { outline: none; }
   }
 
   // The menu's items the arrows go through.
-  const menuItems = () => [...menu.querySelectorAll("button")].filter((b) => !b.hidden);
+  const menuItems = () => [...menu.querySelectorAll("button")].filter((b) => !b.hidden && b.getClientRects().length);
   function focusItem(b) {
     if (!b) return;
     b.focus();
