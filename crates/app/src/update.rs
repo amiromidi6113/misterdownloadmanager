@@ -26,10 +26,17 @@ pub enum Next {
     Opened,
 }
 
+/// MDM doesn't update itself: no release file is ever offered to this copy. Its helpers
+/// (yt-dlp) update apart from this.
+const SELF_UPDATE: bool = false;
+
 /// The release file this copy updates from, when `assets` (name, address) has it (by either of
 /// its names, [`Install::assets`]: the one for this build's own processor, x64, ARM64 or 32-bit,
 /// and Windows 7's own files for its build) and the signature of the release's checksum list.
 pub fn asset_for(install: Install, version: &str, assets: &[(String, String)]) -> Option<String> {
+    if !SELF_UPDATE {
+        return None;
+    }
     asset_of(install, Arch::THIS, WINDOWS_7, version, assets)
 }
 
@@ -38,6 +45,9 @@ pub fn asset_for(install: Install, version: &str, assets: &[(String, String)]) -
 /// Direct3D 12 and has the browser-like connection. Windows 8 and 8.1 keep Windows 7's build:
 /// the regular one needs Windows 10.
 pub fn offers_switch() -> bool {
+    if !SELF_UPDATE {
+        return false;
+    }
     #[cfg(windows)]
     {
         WINDOWS_7 && crate::win32::windows_10_or_later()
@@ -57,6 +67,9 @@ pub fn regular_asset_for(
     version: &str,
     assets: &[(String, String)],
 ) -> Option<String> {
+    if !SELF_UPDATE {
+        return None;
+    }
     asset_of(install, Arch::THIS, false, version, assets)
 }
 
