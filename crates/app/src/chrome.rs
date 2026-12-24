@@ -68,6 +68,53 @@ pub enum IconKey {
     Themed(&'static str, &'static str),
 }
 
+/// The app's own category icons, by theme need; they stand in for Silk's in the tree.
+fn category_icon(need: &str) -> Option<egui::ImageSource<'static>> {
+    let (uri, svg): (&'static str, &'static [u8]) = match need {
+        "cat-all" => (
+            "bytes://mdm-cat-all.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="4" y="34" width="56" height="28" rx="6" fill="#0f766e"/><path d="M27 2h10v24h12L32 45 15 26h12z" fill="#fbbf24"/></svg>"##,
+        ),
+        "cat-compressed" => (
+            "bytes://mdm-cat-compressed.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="50" rx="6" fill="#d97706"/><circle cx="32" cy="12" r="4.5" fill="#fef3c7"/><circle cx="32" cy="20" r="4.5" fill="#fef3c7"/><circle cx="32" cy="44" r="4.5" fill="#fef3c7"/><circle cx="32" cy="54" r="4.5" fill="#fef3c7"/><rect x="25" y="26" width="14" height="14" rx="3" fill="#fef3c7"/></svg>"##,
+        ),
+        "cat-documents" => (
+            "bytes://mdm-cat-documents.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M11 2h30l12 14v46H11z" fill="#2563eb"/><rect x="19" y="27" width="26" height="5" rx="0" fill="#fff"/><rect x="19" y="37" width="26" height="5" rx="0" fill="#fff"/><rect x="19" y="47" width="18" height="5" rx="0" fill="#fff"/></svg>"##,
+        ),
+        "cat-music" => (
+            "bytes://mdm-cat-music.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#7c3aed"/><path d="M26 44V18l20-4v26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="45" r="7" fill="#fff"/><circle cx="41" cy="41" r="7" fill="#fff"/></svg>"##,
+        ),
+        "cat-programs" => (
+            "bytes://mdm-cat-programs.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="4" y="8" width="56" height="48" rx="6" fill="#475569"/><circle cx="12" cy="15" r="3" fill="#fbbf24"/><circle cx="22" cy="15" r="3" fill="#5eead4"/><rect x="12" y="23" width="40" height="26" rx="0" fill="#e2e8f0"/></svg>"##,
+        ),
+        "cat-video" => (
+            "bytes://mdm-cat-video.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="3" y="10" width="58" height="44" rx="9" fill="#dc2626"/><path d="M24 20l22 12-22 12z" fill="#fff"/></svg>"##,
+        ),
+        "cat-unfinished" => (
+            "bytes://mdm-cat-unfinished.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="#94a3b8" stroke-width="10"/><path d="M32 8a24 24 0 0 1 24 24" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+        ),
+        "cat-finished" => (
+            "bytes://mdm-cat-finished.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#16a34a"/><path d="M18 33l10 10 19-21" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+        ),
+        "cat-queues" => (
+            "bytes://mdm-cat-queues.svg",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="12" rx="3" fill="#0f766e"/><rect x="6" y="26" width="52" height="12" rx="3" fill="#4a9690"/><rect x="6" y="44" width="52" height="12" rx="3" fill="#88bbb7"/></svg>"##,
+        ),
+        _ => return None,
+    };
+    Some(egui::ImageSource::Bytes {
+        uri: uri.into(),
+        bytes: egui::load::Bytes::Static(svg),
+    })
+}
+
 /// The embedded Silk icons (XP-era look, like IDM's tree icons).
 fn silk(name: &str) -> Option<egui::ImageSource<'static>> {
     macro_rules! icons {
@@ -131,7 +178,9 @@ impl ShellIcons {
                 }
             }
             IconKey::Themed(need, name) => {
-                if !crate::themeicons::paint(ui, painter, need, rc, true)
+                if let Some(src) = category_icon(need) {
+                    paint_image(ui, painter, src, rc);
+                } else if !crate::themeicons::paint(ui, painter, need, rc, true)
                     && let Some(src) = silk(name)
                 {
                     paint_image(ui, painter, src, rc);
@@ -3401,7 +3450,10 @@ pub fn categories(
         }
         // Icons placed, not mirrored.
         icons.paint_in(ui, &tp, r.icon.clone(), pos2(icon_x, top));
-        if let Some(name) = r.badge {
+        // Our own category icons need no badge over them.
+        if let Some(name) = r.badge
+            && !matches!(r.icon, IconKey::Themed(need, _) if category_icon(need).is_some())
+        {
             let rc = winui::rect(Rect::from_min_size(
                 pos2(icon_x + 7.0, top + 7.0),
                 vec2(9.0, 9.0),
