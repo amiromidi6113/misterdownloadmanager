@@ -301,9 +301,13 @@ pub fn place(
         ctx.data_mut(|d| d.insert_temp(key.with("download-kind"), kind.to_owned()));
     }
     let remembered = download.and_then(|(kind, _)| remembered_place(ctx, kind));
+    // Download windows and Download File Info open at the centre of the screen.
+    let at_screen = download.is_some()
+        || ctx.data(|d| d.get_temp::<bool>(key.with("file-info"))) == Some(true);
+    ctx.data_mut(|d| d.insert_temp(key.with("at-screen"), at_screen));
     let stack = download
         .map(|(_, grow)| grow)
-        .filter(|_| stacking(ctx) || remembered.is_some());
+        .filter(|_| !at_screen && (stacking(ctx) || remembered.is_some()));
     let zoom = ctx.zoom_factor();
     if let Some((p, z)) = ctx.data(|d| d.get_temp::<(Pos2, f32)>(key))
         && z == zoom
@@ -324,9 +328,11 @@ pub fn place(
     let main = main_rect(ctx)?;
     // A fixed-frame dialog's outer size is client + (6, 29) (spec "Conventions").
     let outer = vec2(client[0] + 6.0, client[1] + 29.0);
-    // The second of a kind and the ones after it a step further each (#1741).
-    let mut p = (main.center() + cascade_offset(ctx, key) - outer / 2.0).round();
     let area = crate::scale::work_area(ctx, main.center());
+    // The screen's centre where its work area is known, else the main window's.
+    let around = area.filter(|_| at_screen).unwrap_or(main);
+    // The second of a kind and the ones after it a step further each (#1741).
+    let mut p = (around.center() + cascade_offset(ctx, key) - outer / 2.0).round();
     let whole = vec2(client[0], client[1]) + crate::scale::frame(ctx);
     let stacked = stack.and_then(|grow| {
         ctx.data_mut(|d| d.insert_temp(key.with("stack-grow"), grow));
@@ -761,8 +767,14 @@ fn keep_placed(ctx: &egui::Context, key: egui::Id, title: &str, shown: bool) {
     let stacked = main
         .and_then(|m| crate::scale::screen_of(m, &screens))
         .and_then(|s| Stack::settle(ctx, key, at, s.work, &screens));
+    let at_screen = ctx.data(|d| d.get_temp::<bool>(key.with("at-screen"))) == Some(true);
     let want = stacked.unwrap_or_else(|| {
-        main.map_or(at.min, |m| {
+        let around = main.map(|m| {
+            crate::scale::screen_of(m, &screens)
+                .filter(|_| at_screen)
+                .map_or(m, |s| s.work)
+        });
+        around.map_or(at.min, |m| {
             crate::scale::centred_on(m.translate(step), at.size(), &screens)
         })
     });
@@ -1431,6 +1443,7 @@ fn dialog_window<T>(
     }
     // Its place in the cascade (#1741), for `place` and `keep_placed`.
     ctx.data_mut(|d| d.insert_temp(key.with("cascade"), nth.cascade()));
+    ctx.data_mut(|d| d.insert_temp(key.with("file-info"), is_file_info(id)));
     // A download's notice opens in the stack of download windows (#3020).
     let stack =
         matches!(kind, Kind::Notice { stacked: true, .. }).then(|| (download_kind(id), 0.0));
