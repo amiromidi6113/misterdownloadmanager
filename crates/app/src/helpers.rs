@@ -1145,6 +1145,8 @@ impl Programs {
         rt: &tokio::runtime::Handle,
         ctx: &egui::Context,
     ) {
+        // Whoever asks (the phone's page too), only yt-dlp is updated by hand.
+        let tools: Vec<Tool> = tools.into_iter().filter(|t| *t == Tool::YtDlp).collect();
         let slot: Answer = Arc::new(Mutex::new(None));
         let (out, wake) = (slot.clone(), ctx.clone());
         let net = crate::settings::own_net();
@@ -1640,15 +1642,11 @@ impl Programs {
         )[..] else {
             unreachable!("two buttons")
         };
-        // MDM's earlier Deno counts as its runtime's own copy: its update brings Node.js (#1570).
-        let earlier_deno = self.runtime.as_ref().is_some_and(|r| {
-            r.from == mdm_tools::jsruntime::Origin::Own
-                && r.kind == mdm_tools::jsruntime::Kind::Deno
-        });
         let own: Vec<Tool> = Tool::ALL
             .into_iter()
             .filter(|t| {
-                self.own[*t as usize].current.is_some() || (*t == Tool::Node && earlier_deno)
+                // Check for updates is yt-dlp's only.
+                *t == Tool::YtDlp && self.own[*t as usize].current.is_some()
             })
             .collect();
         let y = 370.0;
@@ -1726,7 +1724,9 @@ impl Programs {
         let own = &self.own[t as usize];
         let mut right = o.x + 486.0;
         let mut back = None;
-        if own.current.is_some() {
+        // Only yt-dlp has Update; the others keep Go back, when there is a version to go to.
+        let can_update = t == Tool::YtDlp;
+        if own.current.is_some() && (can_update || own.previous.is_some()) {
             let back_label = own.previous.as_ref().map(|prev| {
                 crate::i18n::fmt(
                     // i18n: Helpers: button: use the previous version of a helper again (if the new one misbehaves); {version} = that version
@@ -1746,7 +1746,9 @@ impl Programs {
             if let Some(l) = &back_label {
                 row.push((l.as_str(), 270.0, 130.0));
             }
-            row.push((update_label, 406.0, 80.0));
+            if can_update {
+                row.push((update_label, 406.0, 80.0));
+            }
             let placed = winui::button_row(p, &row, 6.0, from - o.x, 200.0);
             let busy = self.busy()
                 || self
@@ -1778,7 +1780,7 @@ impl Programs {
                     back = Some(t);
                 }
             }
-            if let Some(&(x, w)) = at.next() {
+            if can_update && let Some(&(x, w)) = at.next() {
                 right = right.min(o.x + x - 8.0);
                 let resp = winui::button(
                     ui,
