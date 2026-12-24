@@ -4609,6 +4609,7 @@ async function panelOn(page, top) {
       compact: kept.compact,
       ...(kept.full ? { full: true } : {}),
       ...(kept.scale ? { scale: kept.scale } : {}),
+      ...(kept.locked ? { locked: kept.locked } : {}),
     };
   }
   // Always this computer's MDM's Options: a question, never a download (`download`). With another
@@ -4622,6 +4623,8 @@ async function panelOn(page, top) {
     compact: Boolean(reply.ok && reply.compact),
     ...(reply.ok && reply.full === true ? { full: true } : {}),
     ...(scale ? { scale } : {}),
+    // The quality locked in the app: a height, or "lowest".
+    ...(reply.ok && (reply.locked === "lowest" || Number(reply.locked) > 0) ? { locked: reply.locked } : {}),
   };
   if (reply.ok || !reply.why) panelCache.set(key, { ...answer, at: Date.now() });
   return answer;
@@ -4849,7 +4852,7 @@ async function videoLookup(m, page, sender) {
   if (!v) return { ok: false, why: isYouTube(page) ? "unnamed" : "feed" };
   const cacheKey = `${tab.id || 0}:${v.own}`;
   const cached = lookupCache.get(cacheKey);
-  if (!m.refresh && cached && cached.lookup && cached.lookup.state === "ready" && Date.now() - cached.at < 3600000) {
+  if (!m.refresh && cached && cached.lookup && cached.lookup.state === "ready" && Date.now() - cached.at < 540000) {
     return { lookup: cached.lookup, show: cached.show, ...(cached.post ? { post: cached.post } : {}) };
   }
   const subs = subsForTab(tab.id, sender.frameId || 0, m.subs, page);
@@ -4903,6 +4906,8 @@ async function videoPick(m, sender) {
   if (await remoteTarget()) return { fallback: true };
   if (!lookupToken(m.token) || !Number.isInteger(m.choice) || m.choice < 0) return { fallback: true };
   const tab = sender.tab || {};
+  // A token is good for one pick: its kept look-up goes.
+  for (const [k, entry] of lookupCache) if (entry.lookup && entry.lookup.token === m.token) lookupCache.delete(k);
   // The token and the row's number from the page, nothing else: private or not and the
   // container are the tab's, as the browser says; the app checks them against the lookup's.
   const reply = await native({
