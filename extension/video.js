@@ -1444,7 +1444,7 @@ button:focus-visible { outline: none; }
 .icon > * { display: none; }
 .icon img { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
 .icon svg { width: calc(16px * var(--s)); height: calc(16px * var(--s)); }
-.pill[data-state="ready"] .icon .logo, .pill[data-state="looking"] .icon .logo,
+.pill[data-state="ready"] .icon .i-dl, .pill[data-state="looking"] .icon .i-dl,
 .pill[data-state="sending"] .icon .spin, .pill[data-state="sent"] .icon .i-sent,
 .pill[data-state="warn"] .icon .i-warn, .pill[data-state="err"] .icon .i-err,
 .pill[data-state="off"] .icon .i-off, .pill[data-state="drm"] .icon .i-drm { display: block; }
@@ -1569,6 +1569,23 @@ button:focus-visible { outline: none; }
   .pill { transition: none; transform: none; }
   .spin, .chip.skel, .menu .skrow { animation: none; }
 }
+
+/* IDM-like panel: 200x26, Download 70% / arrow 30%, glass; red, blue, green. */
+.pill { direction: ltr; position: relative; --c: #bd4a4e; --e: #963438; gap: 0; padding: 0;
+  height: calc(26px * var(--s)); border: 1px solid var(--e); border-radius: calc(4px * var(--s)); color: #fff;
+  background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.12) 49%, rgba(0,0,0,.04) 50%, rgba(255,255,255,.08)), var(--c);
+  box-shadow: 0 2px 5px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.55); }
+.pill[data-color="blue"] { --c: #3f6f99; --e: #2b5274; }
+.pill[data-color="green"] { --c: #2f7d46; --e: #1f5c31; }
+.pill:not(.bare) { width: calc(200px * var(--s)); }
+.pill:not(.bare) .go, .pill:not(.bare) .go:hover { flex: 7 1 0; justify-content: center; background: none; color: #fff; box-shadow: none; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.pill:not(.bare) .go:hover, .pill .more:hover, .more[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+.pill .more { flex: 3 1 0; width: auto; color: #fff; background: none; border: 0; border-left: 1px solid rgba(255,255,255,.55); border-radius: 0; }
+.pill .x, .pill .chip { display: none; }
+.pill .sub, .pill .act { color: #fff; }
+.pill .grip { position: absolute; left: 0; top: 0; bottom: 0; width: calc(9px * var(--s)); }
+.pill.bare .go { padding-inline-start: calc(12px * var(--s)); }
+.pill .spin { border-color: rgba(255,255,255,.3); border-top-color: #fff; }
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
   // it (Firefox applies the page's policy to what a content script adds).
@@ -1590,6 +1607,7 @@ button:focus-visible { outline: none; }
   <button class="go" type="button">
     <span class="icon">
       <img class="logo" alt="" draggable="false">
+      <svg class="i-dl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-6-5 6 6 6-6M4 21h16" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
       <span class="spin"></span>
       <svg class="i-sent" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--ok)"/><path d="M4.6 8.2 7 10.5l4.4-4.6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="i-warn" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--warn-dot)"/><path d="M8 4.2v4.6" stroke="#1b1b1b" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="#1b1b1b"/></svg>
@@ -2097,7 +2115,10 @@ button:focus-visible { outline: none; }
     const look = lookOf(c);
     const state = status ? status.state : c && c.d.drm ? "drm" : look && look.state === "pending" ? "looking" : "ready";
     pill.dataset.state = state;
-    let text = idleLabel;
+    // Green: the qualities arrived. Blue: the player has a file of its own. Else red.
+    pill.dataset.color = look && look.choices && look.choices.length ? "green"
+      : video && /^https?:/i.test(video.currentSrc || "") ? "blue" : "red";
+    let text = "Download";
     let small = "";
     let buttons = [];
     if (state === "drm") {
