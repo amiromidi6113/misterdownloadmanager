@@ -15882,7 +15882,7 @@ impl App {
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
         let any_complete = self.items.iter().any(|i| i.status == Status::Complete);
-        let mut btns = vec![
+        let btns = vec![
 
             (Icon::AddUrl, "Add URL", true, Cmd::AddUrl),
         
@@ -15924,9 +15924,6 @@ impl App {
                 Cmd::StopQueue(0),
             ),
                 ];
-        if self.settings.torrent_associations == Some(true) {
-            btns.insert(1, (Icon::AddTorrent, "Add Torrent", true, Cmd::OpenTorrentFile));
-        }
         btns
 
     }
@@ -16044,8 +16041,6 @@ impl App {
                 I("&Stop Download", Cmd::Stop, running, false),
                 // i18n: verb: removes the selected download from the list
                 I("&Remove", Cmd::Remove, deletable, false),
-                // i18n: verb: removes the selected download from the list and its file from the disk
-                I("Remove with &files", Cmd::RemoveWithFiles, deletable, false),
                 I("&Download Now", Cmd::Resume, resumable, false),
                 // i18n: verb: download the file again from the start
                 I(
@@ -17071,6 +17066,24 @@ impl App {
                 ),
             );
         }
+        // Only the items of IDM's menu: the others are left out, and no two lines in a row.
+        entries.retain(|e| {
+            !matches!(
+                e,
+                I(
+                    _,
+                    Cmd::Preview
+                        | Cmd::VerifyChecksum
+                        | Cmd::Extract
+                        | Cmd::TestArchive
+                        | Cmd::RemoveWithFiles
+                        | Cmd::DeleteMissing
+                        | Cmd::ExportUnfinished,
+                    ..
+                ) | Sub("Send to" | "Torrent", ..)
+            )
+        });
+        entries.dedup_by(|a, b| matches!((a, b), (Sep, Sep)));
         entries
     }
 
@@ -26951,10 +26964,8 @@ fn delete_asked(ctx: &egui::Context, menu: bool, mac: bool) -> Option<Cmd> {
         if !i.modifiers.shift {
             return key.then_some(Cmd::Remove);
         }
-        // On Windows egui reports Shift+Delete as Cut (Ctrl+X is Cut too, without Shift);
-        // macOS and Linux as the key.
-        let cut = i.events.iter().any(|e| matches!(e, egui::Event::Cut));
-        (!i.modifiers.command && (cut || key)).then_some(Cmd::RemoveWithFiles)
+        // Shift+Delete does nothing: files are never deleted from the list.
+        None
     })
 }
 
@@ -26991,7 +27002,7 @@ mod delete_key_tests {
 
     /// #3562: the key labelled Delete on a Mac arrives as Backspace; Fn+Delete as Delete.
     #[test]
-    fn a_macs_delete_key_removes_and_with_shift_the_files_too() {
+    fn a_macs_delete_key_removes_and_with_shift_does_nothing() {
         for key in [Key::Backspace, Key::Delete] {
             assert_eq!(
                 pressed(key, Modifiers::NONE, false, true),
@@ -27000,7 +27011,7 @@ mod delete_key_tests {
             );
             assert_eq!(
                 pressed(key, Modifiers::SHIFT, false, true),
-                Some(Cmd::RemoveWithFiles),
+                None,
                 "Shift+{key:?}"
             );
         }
