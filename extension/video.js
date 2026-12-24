@@ -1483,6 +1483,7 @@ button:focus-visible { outline: none; }
    middle of it): the quality arriving leaves the button's width, and its grip, where they were. */
 .chip { font: 700 calc(10.5px * var(--s))/calc(15px * var(--s)) var(--font); color: var(--go-ink); background: rgba(255, 255, 255, .55); border-radius: 3px; padding: 0 calc(4px * var(--s));
   min-width: calc(5ch + 9px * var(--s)); text-align: center; }
+.chip[hidden] { display: none; }
 .chip.skel { width: calc(5ch + 9px * var(--s)); height: calc(15px * var(--s)); padding: 0; background-size: 200% 100%;
   background-image: linear-gradient(90deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .8), rgba(255, 255, 255, .3));
   animation: shimmer 1.4s linear infinite; }
@@ -2181,6 +2182,7 @@ button:focus-visible { outline: none; }
       : null;
     chip.className = `chip${quality && quality.skeleton ? " skel" : ""}${quality && quality.hd ? " hd" : ""}`;
     chip.textContent = quality && quality.text ? quality.text : "";
+    chip.hidden = true; // the button says only "Download"
     acts.replaceChildren(
       ...buttons.map(([name, words]) => {
         const b = document.createElement("button");
@@ -3400,7 +3402,7 @@ button:focus-visible { outline: none; }
     const choices = look.choices.slice(0, 100);
     const kept = filterChoices(choices, filter);
     const keep = new Set(kept.keep);
-    const top = bestOf({ state: "ready", choices: kept.keep.map((i) => choices[i]) }) || bestOf(look);
+    const top = bestOf({ state: "ready", choices: kept.keep.map((i) => choices[i]) }, locked) || bestOf(look, locked);
     const groups = groupChoices(choices, 100);
     const sections = [];
     for (const [kind, words] of SECTIONS) {
@@ -3578,7 +3580,7 @@ button:focus-visible { outline: none; }
     // tip, as a long language's "Download best" leaves little room.
     const what = c ? qualityWords(c, t, true) : "";
     if (c) b.title = qualityWords(c, t);
-    b.append(mi, span("lead", t("video_download_best")), span("f", what), span("z", c ? choiceSize(c, lang) : ""));
+    b.append(mi, span("lead", "Download"), span("f", what), span("z", c ? choiceSize(c, lang) : ""));
     return b;
   }
   const arrowIcon = $(".tpl svg");
@@ -3963,7 +3965,7 @@ button:focus-visible { outline: none; }
     const words = (q) => ({ words: qualityWords(q, t, true), tip: qualityWords(q, t), size: choiceSize(q, lang) });
     if (c.d.drm) return { ...base, state: "say", text: t("video_drm") };
     if (!look) return { ...base, state: "none" };
-    if (look.file) return { ...base, state: "file", lead: t("video_download_best"), top: words(bestOf(look)) };
+    if (look.file) return { ...base, state: "file", lead: "Download", top: words(bestOf(look)) };
     if (look.state === "pending") return { ...base, state: "pending", text: t("video_looking") };
     if (look.state === "ready" && Array.isArray(look.choices) && look.choices.length && !look.picked) {
       const m = menuLines(look);
@@ -3973,7 +3975,7 @@ button:focus-visible { outline: none; }
         state: "ready",
         token: look.token || "",
         filters: filterGroups(m.kept),
-        lead: t("video_download_best"),
+        lead: "Download",
         top: { choice: m.choice, ...words(m.top) },
         best: t("video_best"),
         sections: m.sections.map(({ kind, words: caption, shown }) => ({
