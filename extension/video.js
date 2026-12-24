@@ -67,6 +67,7 @@
     video_no_answer: "MDM didn't answer",
     video_get_mdm: "Get MDM",
     video_retry: "Retry",
+    video_open_mdm: "Open MDM",
     video_turn_on: "Turn on",
     video_best: "best",
     video_original: "original",
@@ -999,26 +1000,50 @@
 
   // The quality one click downloads: the app's first (best) video choice, else its first; the
   // video's own plain file; none while it isn't known.
-  function bestOf(look) {
+  // `locked`: the quality locked in the app (a height, "lowest", or null: the best). That
+  // height, else the nearest lower one, else the nearest higher one.
+  function lockedOf(choices, locked) {
+    const list = choices.filter((c) => c && c.audio !== true && c.silent !== true && Number(c.height) > 0);
+    if (!list.length) return null;
+    const size = (c) => Number(c.size) || Infinity;
+    const heights = list.map((c) => Number(c.height));
+    let h;
+    if (locked === "lowest") h = Math.min(...heights);
+    else {
+      const lower = heights.filter((x) => x <= locked);
+      h = lower.length ? Math.max(...lower) : Math.min(...heights);
+    }
+    const same = list.filter((c) => Number(c.height) === h);
+    // The lowest: the smallest file of that height. Else the app's first (its best).
+    return locked === "lowest" ? same.reduce((a, b) => (size(b) < size(a) ? b : a)) : same[0];
+  }
+  function lockOf(r) {
+    if (r && r.locked === "lowest") return "lowest";
+    return r && Number(r.locked) > 0 ? Number(r.locked) : null;
+  }
+
+  function bestOf(look, locked = null) {
     if (!look || typeof look !== "object") return null;
     if (look.file) return look;
     if (look.state !== "ready" || !Array.isArray(look.choices) || !look.choices.length) return null;
+    const fixed = locked ? lockedOf(look.choices, locked) : null;
+    if (fixed) return fixed;
     // A video with its sound first; the picture alone (#1735) only from a list of nothing else.
     return look.choices.find((c) => c && c.audio !== true && c.silent !== true) || look.choices[0];
   }
 
   // The chip: what one click gets ({text, hd}), a skeleton while the look-up runs, or nothing.
-  function chipFor(look, t) {
+  function chipFor(look, t, locked) {
     if (look && look.state === "pending") return { skeleton: true };
-    const c = bestOf(look);
+    const c = bestOf(look, locked);
     const text = c && (c.height || c.file || c.audio === true) ? qualityName(c, t) : "";
     return text ? { text, hd: (Number(c.height) || 0) >= 720 } : null;
   }
 
   // The hover tip's first line: exactly what one click downloads ("Download 1080p MP4 · AV1 ·
   // 60 fps · 412 MB").
-  function tipFor(look, t, lang) {
-    const c = bestOf(look);
+  function tipFor(look, t, lang, locked) {
+    const c = bestOf(look, locked);
     if (!c) return look && look.state === "pending" ? t("video_tip_best") : t("video_download");
     const what = qualityWords(c, t);
     const size = choiceSize(c, lang);
@@ -1240,6 +1265,8 @@
   // with the app's answer, so a change in Options reaches a page already open with it.
   let size = "auto";
   let scale = 1;
+  let locked = null; // the quality locked in the app (lockOf)
+  const refreshKeys = new Set(); // videos whose next look-up must skip the background's copy
   let parentFullscreen = false;
   const isSubframe = (() => {
     try {
@@ -1258,7 +1285,7 @@
   // only where neither fits or both are taken (full screen, a player filling the window, a
   // thumbnail between rows of links). See spot.
   const rtl = (ext.i18n.getMessage("@@bidi_dir") || "ltr") === "rtl";
-    const HOME = { x: 1, y: 0, out: false };
+    const HOME = { x: 1, y: 0, out: true, side: "top" };
   const UNDER = { x: 1, y: 0, out: false };
   const INSIDE = { x: 1, y: 0, out: false };
 
@@ -1906,7 +1933,7 @@ button:focus-visible { outline: none; }
   // A look-up worth keeping: one under way, or one that found the video (and wasn't picked from:
   // the app forgets a look-up once a quality is taken from it).
   const usable = (l) =>
-    Boolean(l) && !l.picked && (l.state === "pending" || l.state === "ready" || Date.now() - l.at < LOOK_RETRY_MS);
+    Boolean(l) && !l.picked && (["pending", "ready", "failed", "late", "list"].includes(l.state) || Date.now() - l.at < LOOK_RETRY_MS);
 
   // Starts the look-up of what the button sends for `c` (none for a plain file, a protected video
   // or one nothing names), unless one is kept. `l.done` resolves once it ended. `byUser`: the user's
@@ -1917,7 +1944,7 @@ button:focus-visible { outline: none; }
     const kept = looks.get(c.key);
     // A hover finishing after a pick must leave the handoff alone; a new click may refresh it.
     if (kept?.picked && !byUser) return kept;
-    if (usable(kept) && !(byUser && kept.state === "busy")) return kept;
+    if (usable(kept) && !(byUser && kept.state !== "ready" && kept.state !== "pending")) return kept;
     // Nothing names it and it plays nothing yet: the stream its page wrote for it; none, nothing
     // to look up.
     const page = c.d.url === null && !c.d.blob && c.d.page ? pageStream() : "";
@@ -1931,6 +1958,8 @@ button:focus-visible { outline: none; }
       at: c.d.at,
       ...(c.d.embed ? { embed: true } : {}),
       ...(domSubs.length ? { subs: domSubs } : {}),
+      // The app forgets a look-up once picked from: the background's copy of it is stale.
+      ...(refreshKeys.delete(c.key) || kept?.picked ? { refresh: true } : {}),
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
     looks.set(c.key, l);
@@ -2128,9 +2157,10 @@ button:focus-visible { outline: none; }
     const look = lookOf(c);
     const state = status ? status.state : c && c.d.drm ? "drm" : look && look.state === "pending" ? "looking" : "ready";
     pill.dataset.state = state;
-    // Green: the qualities arrived. Blue: the player has a file of its own. Else red.
+    // Green: the qualities arrived. Blue: catching the stream (or yt-dlp failed, or the player
+    // has a file of its own). Else red.
     pill.dataset.color = look && look.choices && look.choices.length ? "green"
-      : video && /^https?:/i.test(video.currentSrc || "") ? "blue" : "red";
+      : (look && ["pending", "failed", "late"].includes(look.state)) || (video && /^https?:/i.test(video.currentSrc || "")) ? "blue" : "red";
     let text = "Download";
     let small = "";
     let buttons = [];
@@ -2147,7 +2177,7 @@ button:focus-visible { outline: none; }
     // Its skeleton from the moment its look-up is set to start (LOOK_DELAY_MS on): the button
     // has its width as it appears, rather than growing under a pointer on its way to the grip.
     const quality = state === "ready" || state === "looking"
-      ? chipFor(look, t) || (!look && video && lookingFor === video ? { skeleton: true } : null)
+      ? chipFor(look, t, locked) || (!look && video && lookingFor === video ? { skeleton: true } : null)
       : null;
     chip.className = `chip${quality && quality.skeleton ? " skel" : ""}${quality && quality.hd ? " hd" : ""}`;
     chip.textContent = quality && quality.text ? quality.text : "";
@@ -2167,7 +2197,7 @@ button:focus-visible { outline: none; }
     pill.classList.toggle("acting", buttons.length > 0);
     if (bare && menuOpen) closeMenu();
     go.setAttribute("aria-label", [text, small.replace(/^· /, ""), quality && quality.text].filter(Boolean).join(", "));
-    $(".tip .what").textContent = bare ? [text, small].filter(Boolean).join(" ") : tipFor(look, t, lang);
+    $(".tip .what").textContent = bare ? [text, small].filter(Boolean).join(" ") : tipFor(look, t, lang, locked);
     // Its width with its words: compact or not follows from it and the video's.
     measureFullWidth();
     if (video) position();
@@ -2581,7 +2611,16 @@ button:focus-visible { outline: none; }
     // shows there now.
     const h = pill.offsetHeight || 30;
     const at = dragging ? dragging.at : held && !chosen ? held.at : spot(r, w, h);
+    // Scrolled wholly out of the window: unseen until it comes back.
+    const off = !dragging && (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth);
+    root.style.setProperty("visibility", off ? "hidden" : "visible", "important");
     const p = spotAt(r, w, h, at, INSET, GAP, view());
+    // Above the video with no room left there: at the window's top, sliding with no jump.
+    if (at.out && edgeOf(at) === "top" && !p.out) {
+      p.left = Math.min(Math.max(r.left + at.x * Math.max(0, r.width - w), 0), Math.max(0, innerWidth - w));
+      p.top = Math.max(0, Math.min(r.top - GAP - h, r.bottom - h));
+      p.out = true;
+    }
     const left = p.left;
     // Over the part of the video on screen: one scrolled half out keeps its button in view.
     // Outside the player it is where it fits (spotAt).
@@ -3010,6 +3049,9 @@ button:focus-visible { outline: none; }
       const was = size;
       const wasScale = scale;
       size = sizeMode(r);
+      const wasLocked = locked;
+      locked = lockOf(r);
+      if (locked !== wasLocked && video) render();
       scale = scaleFactor(r);
       if (scale !== wasScale) {
         pill.style.setProperty("--s", String(scale));
@@ -3121,6 +3163,11 @@ button:focus-visible { outline: none; }
       // The post a video in a feed sits in, which can't be looked up from here (#689): opening
       // the post is the user's step ("Open post"; the menu's "All qualities…" still has the window).
       if (a.act !== "offer" && l.post && l.state === "failed") return showFlash({ kind: "warn", text: t("video_open_post") }, l);
+      // yt-dlp failed, took too long or MDM is busy: said on the button, with Retry.
+      if (a.act !== "offer" && ["failed", "late", "busy", "pending"].includes(l.state)) {
+        const why = l.state === "pending" ? t("video_too_long") : a.text || t("video_failed_lookup");
+        return failStatus(why, { row: null, toWindow: false }, true);
+      }
       if (a.act !== "offer") return await useWindow(playedJob(j, l));
       // Subtitles only (#2731): the video's subtitles alone, as the window's choice saves them;
       // only from a look-up whose app said it can (an older MDM's never does).
@@ -3129,7 +3176,7 @@ button:focus-visible { outline: none; }
         return await pick(j, l, SUBS_ONLY_CHOICE, true);
       }
       const choices = l.choices;
-      const i = row ? row.choice : choices.indexOf(bestOf(l));
+      const i = row ? row.choice : choices.indexOf(bestOf(l, locked));
       if (!Number.isInteger(i) || i < 0 || i >= Math.min(choices.length, 100)) return setStatus({ state: "err", text: t("video_no_answer") });
       return await pick(j, l, i);
     } finally {
@@ -3172,7 +3219,7 @@ button:focus-visible { outline: none; }
     const reply = await within(send(subMsg), LOOKUP_MS);
     if (!reply || reply.late || (reply.ok === false && !reply.lookup && !reply.gone)) {
       l.picked = false;
-      return setStatus({ state: "err", text: t("video_no_answer") });
+      return failStatus(t("video_no_answer"), { row: j.row, toWindow: false });
     }
     if (reply.fallback) {
       l.picked = false;
@@ -3180,6 +3227,12 @@ button:focus-visible { outline: none; }
     }
     const s = replyState(reply);
     if (!s) { l.picked = false; return endStatus(true); }
+    // The app forgot the look-up (kept too long, or restarted).
+    if (s.state === "gone") {
+      if (!j.row) return failStatus(t("video_choice_expired"), { row: null, toWindow: false });
+      startLook({ v: j.video, d: describeNow(j.video).d, key: describeNow(j.video).key }, true);
+      return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
+    }
     const a = lookupAction(s, t, true);
     if (a.act === "flash") {
       if (s.state === "busy") l.picked = false;
@@ -3187,7 +3240,7 @@ button:focus-visible { outline: none; }
     }
     if (s.state === "busy") {
       l.picked = false;
-      return setStatus({ state: "warn", text: t("video_busy") }, 9000);
+      return failStatus(t("video_busy"), { row: j.row, toWindow: false });
     }
     return await useWindow(playedJob(j, l));
   }
@@ -3231,7 +3284,12 @@ button:focus-visible { outline: none; }
     if (r.why === "options") return offStatus();
     if (r.why === "unnamed" || r.why === "feed") return showFlash({ kind: "warn", text: t(r.why === "unnamed" ? "video_unnamed" : "video_open_post") }, null);
     // MDM isn't there or didn't start: red, with the way to get it and another try.
-    setStatus({ state: "err", text: t("video_no_answer"), acts: [["get", t("video_get_mdm")], ["retry", t("video_retry")]], again: { row: j.row, toWindow: j.toWindow } }, 9000);
+    setStatus({ state: "err", text: t("video_no_answer"), acts: [["get", t("video_get_mdm")], ["retry", t("video_retry")]], again: { row: j.row, toWindow: j.toWindow } });
+  }
+
+  // An error: stays (no timer) until retried or the button goes to another video.
+  function failStatus(text, again, window = false) {
+    setStatus({ state: "err", text, again, acts: [["retry", t("video_retry")], ...(window ? [["window", t("video_open_mdm")]] : [])] });
   }
 
   // A status's buttons: "Show", "Open post", "Get MDM", "Retry", "Turn on". Only the user's own.
@@ -3251,7 +3309,19 @@ button:focus-visible { outline: none; }
       send({ type: "get-mdm" });
     } else if (name === "retry") {
       endStatus(true);
+      // A new look-up, without reloading the page.
+      if (video && !(s.again && s.again.row)) {
+        const c = describeNow(video);
+        const l = lookOf(c);
+        if (l && !l.file && !(l.state === "ready" && !l.picked)) {
+          looks.delete(c.key);
+          refreshKeys.add(c.key);
+        }
+      }
       download(s.again && s.again.row, Boolean(s.again && s.again.toWindow));
+    } else if (name === "window") {
+      endStatus(true);
+      download(null, true);
     } else if (name === "on") {
       never = false;
       allowed = null;
@@ -3781,6 +3851,9 @@ button:focus-visible { outline: none; }
     }
   }
   grip.addEventListener("pointerup", endDrag);
+  grip.addEventListener("dblclick", (e) => {
+    if (e.isTrusted) run("home");
+  });
   grip.addEventListener("pointercancel", endDrag);
   grip.addEventListener("lostpointercapture", endDrag);
   // The quality one click gets (a status's own buttons do the rest): a mouse's click, a tap, or
@@ -3971,6 +4044,7 @@ button:focus-visible { outline: none; }
     removeEventListener("keydown", onKey, true);
     removeEventListener("loadstart", onLoadStart, true);
     removeEventListener("blur", onBlur);
+    removeEventListener("scroll", onScroll, true);
     root.remove();
     never = true;
     allowed = false;
@@ -4034,7 +4108,11 @@ button:focus-visible { outline: none; }
     }
   });
   function onBlur() {
-    hide();
+    tipOff();
+  }
+  // Scrolling: it follows its video even with the pointer on it.
+  function onScroll() {
+    pinned = null;
   }
 
   // The page's events, followed from the first moment (this script runs as the page starts): a
@@ -4049,6 +4127,7 @@ button:focus-visible { outline: none; }
     addEventListener("keydown", onKey, true);
     addEventListener("loadstart", onLoadStart, true);
     addEventListener("blur", onBlur);
+    addEventListener("scroll", onScroll, { capture: true, passive: true });
     for (const ev of FULLSCREEN_EVENTS) document.addEventListener(ev, onFullscreenChange);
   }
   listen();
